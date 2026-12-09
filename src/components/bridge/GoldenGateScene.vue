@@ -8,13 +8,13 @@ import { BRIDGE_CAMERA_PRESETS } from '@/data/bridgePresets'
 import CameraControlsRig from '@/components/common/CameraControlsRig.vue'
 
 /**
- * 金门大桥实时 3D 场景组件
- * 完整包含：
- * 1. Blender 导入的 Art Deco 阶梯桥塔、六车道钢桁架桥面、汽车与航船模型（Draco + KTX2）
- * 2. 悬索主缆、密集垂直吊索、桥墩防撞围堰与南北锚碇
- * 3. 海湾地形（马林海岬、旧金山半岛）与远处旧金山城市天际线（含夜间亮窗）
- * 4. 自定义海浪着色器与无闪烁船行 V 型浪花尾迹（高出波峰 + polygonOffset + 雾融合）
- * 5. 固定世界空间阴影视锥，切换机位时阴影零闪烁
+ * 金门大桥超精细实时 3D 场景组件
+ * 包含要素：
+ * 1. Blender 导入的精细 Art Deco 四级阶梯桥塔、带中央隔离栏与观景凸台的六车道桥面、车轮细化车辆、货轮/帆船/观光渡轮
+ * 2. 双排垂直吊索与主缆铸钢索夹（Cable Clamp Collars）、南桥墩椭圆形防撞围堰、福特堡钢拱引桥与古砖堡垒
+ * 3. 马林海岬 Point Bonita 旋转探照灯塔、恶魔岛（Alcatraz）轮廓、远景旧金山天际线
+ * 4. 实时风浪驱动的海浪白沫着色器、无闪烁 V 型 Kelvin 尾迹浪花、桥塔夜间亮灯与盘旋海鸥群
+ * 5. 固定世界空间 2048x2048 阴影视锥，切换机位时阴影与浪花零闪烁
  */
 
 const bridgeStore = useBridgeStore()
@@ -28,14 +28,12 @@ const hemiLightRef = shallowRef<THREE.HemisphereLight | null>(null)
 const isLoading = ref(true)
 const loadError = ref<string | null>(null)
 
-// 关键坐标常量（1 unit = 1m）
 const TOWER_X = 640
 const DECK_HALF_LEN = 1120
 const DECK_Y = 64
 const TOWER_TOP_Y = 226
 const CABLE_Z = 13.8
 
-// 动态更新引用池
 interface TrafficVehicle {
   group: THREE.Group
   laneZ: number
@@ -55,36 +53,47 @@ interface BayVessel {
   wakeMat: THREE.ShaderMaterial
 }
 
+interface SeagullState {
+  group: THREE.Group
+  leftWing: THREE.Mesh
+  rightWing: THREE.Mesh
+  centerX: number
+  centerZ: number
+  radius: number
+  baseY: number
+  angle: number
+  speed: number
+  flapPhase: number
+}
+
 const vehicles: TrafficVehicle[] = []
 const vessels: BayVessel[] = []
+const seagulls: SeagullState[] = []
 const beaconMaterials: THREE.MeshBasicMaterial[] = []
 const streetLampMaterials: THREE.MeshBasicMaterial[] = []
+const towerFloodLights: THREE.PointLight[] = []
+let seagullsGroup: THREE.Group | null = null
+let lighthouseBeamGroup: THREE.Group | null = null
+let lighthouseBeamMat: THREE.MeshBasicMaterial | null = null
+let alcatrazBeaconMat: THREE.MeshBasicMaterial | null = null
 let oceanShaderMat: THREE.ShaderMaterial | null = null
 let skyShaderMat: THREE.ShaderMaterial | null = null
 let cityWindowMat: THREE.MeshStandardMaterial | null = null
 let coastalFogGroup: THREE.Group | null = null
 let sceneFog: THREE.FogExp2 | null = null
 
-/**
- * 计算主缆在任意横向坐标 x 处的抛物线悬垂高度
- */
 function getCableHeightAtX(x: number): number {
   const absX = Math.abs(x)
   if (absX <= TOWER_X) {
-    // 主跨抛物线：塔顶 y=226 垂至跨中 y=70
     const t = absX / TOWER_X
     return 70 + (TOWER_TOP_Y - 70) * t * t
   }
-  // 边跨斜拉悬链线：从塔顶 y=226 垂至锚碇 y=66
   const sideLen = DECK_HALF_LEN - TOWER_X
   const u = Math.min(1, (absX - TOWER_X) / sideLen)
   const sag = 10 * u * (1 - u)
   return TOWER_TOP_Y - (TOWER_TOP_Y - 66) * u - sag
 }
 
-/**
- * 创建高空天穹渐变着色器（昼夜晨昏动态变化）
- */
 function createSkyDome(): THREE.Mesh {
   const geo = new THREE.SphereGeometry(6800, 48, 32)
   skyShaderMat = new THREE.ShaderMaterial({
@@ -95,7 +104,7 @@ function createSkyDome(): THREE.Mesh {
       uHorizonColor: { value: new THREE.Color('#bae6fd') },
       uSunDir: { value: new THREE.Vector3(0.4, 0.5, -0.5).normalize() },
       uSunColor: { value: new THREE.Color('#fff5d6') },
-      uStarIntensity: { value: { value: 0 } as unknown as number },
+      uStarIntensity: { value: 0 },
     },
     vertexShader: `
       varying vec3 vWorldDir;
@@ -124,40 +133,41 @@ function createSkyDome(): THREE.Mesh {
         float h = clamp(dir.y, 0.0, 1.0);
         vec3 sky = mix(uHorizonColor, uZenithColor, pow(h, 0.55));
 
-        // 太阳光晕散射
         float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
         sky += uSunColor * pow(sunDot, 14.0) * 0.45;
         sky += uSunColor * smoothstep(0.996, 0.9995, sunDot) * 1.6;
 
-        // 夜晚繁星点缀
         if (uStarIntensity > 0.01 && dir.y > 0.05) {
-          vec3 grid = floor(dir * 260.0);
+          vec3 p = dir * 340.0;
+          vec3 grid = floor(p);
+          vec3 f = fract(p) - 0.5;
           float s = hash(grid);
-          float star = step(0.9965, s) * smoothstep(0.05, 0.35, dir.y);
-          sky += vec3(0.85, 0.92, 1.0) * star * uStarIntensity * 1.1;
+          float d = length(f);
+          float star = step(0.995, s) * smoothstep(0.28, 0.02, d) * smoothstep(0.05, 0.35, dir.y);
+          sky += vec3(0.85, 0.92, 1.0) * star * uStarIntensity * 1.15;
         }
 
         gl_FragColor = vec4(sky, 1.0);
       }
     `,
   })
-  // 修正 uniform 声明格式
-  skyShaderMat.uniforms.uStarIntensity = { value: 0 }
   const mesh = new THREE.Mesh(geo, skyShaderMat)
   mesh.name = 'SkyDome'
   return mesh
 }
 
 /**
- * 创建海湾动态水面着色器（含菲涅尔天空反射、阳光闪烁、海雾距离融合）
+ * 创建受实时「海湾风浪强度」滑块控制的海面波浪与浪尖白沫着色器
+ * 注意：最大波高严格控制在 +-0.38m 内，保证 y=0.68 处的船行浪花永不穿插闪烁
  */
 function createOceanWater(): THREE.Mesh {
-  const geo = new THREE.PlaneGeometry(11000, 11000, 140, 140)
+  const geo = new THREE.PlaneGeometry(11000, 11000, 150, 150)
   geo.rotateX(-Math.PI / 2)
 
   oceanShaderMat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      uWaveStrength: { value: 0.38 },
       uSunDir: { value: new THREE.Vector3(0.4, 0.5, -0.5).normalize() },
       uSunColor: { value: new THREE.Color('#fff5d6') },
       uSkyColor: { value: new THREE.Color('#7dd3fc') },
@@ -167,17 +177,19 @@ function createOceanWater(): THREE.Mesh {
     },
     vertexShader: `
       uniform float uTime;
+      uniform float uWaveStrength;
       varying vec3 vWorldPos;
       varying float vWaveH;
 
       void main() {
         vec3 pos = position;
-        // 严格限制波高在 +-0.22m 以内，保证船只浪花始终在波峰之上、切换机位零闪烁
-        float w1 = sin(pos.x * 0.028 + uTime * 1.35) * cos(pos.z * 0.022 + uTime * 1.05);
-        float w2 = sin(pos.x * 0.065 - uTime * 1.85 + pos.z * 0.045);
-        float h = (w1 * 0.14 + w2 * 0.08);
+        float spd = 0.8 + uWaveStrength * 0.9;
+        float w1 = sin(pos.x * 0.026 + uTime * 1.25 * spd) * cos(pos.z * 0.021 + uTime * 0.95 * spd);
+        float w2 = sin(pos.x * 0.062 - uTime * 1.75 * spd + pos.z * 0.044);
+        float amp = 0.06 + uWaveStrength * 0.30;
+        float h = (w1 * 0.65 + w2 * 0.35) * amp;
         pos.y += h;
-        vWaveH = h;
+        vWaveH = h / max(amp, 0.01);
         vec4 wp = modelMatrix * vec4(pos, 1.0);
         vWorldPos = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
@@ -185,6 +197,7 @@ function createOceanWater(): THREE.Mesh {
     `,
     fragmentShader: `
       uniform float uTime;
+      uniform float uWaveStrength;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uSkyColor;
@@ -195,28 +208,28 @@ function createOceanWater(): THREE.Mesh {
       varying float vWaveH;
 
       void main() {
-        // 解析计算多频水面波纹法线，避免屏幕空间导数在远景闪烁
         vec2 p = vWorldPos.xz;
-        float nx = cos(p.x * 0.09 + uTime * 1.7) * 0.06 + cos(p.x * 0.23 - p.y * 0.18 + uTime * 2.3) * 0.045;
-        float nz = sin(p.y * 0.11 + uTime * 1.4) * 0.06 + sin(p.x * 0.17 + p.y * 0.27 - uTime * 2.1) * 0.045;
+        float spd = 0.85 + uWaveStrength * 0.85;
+        float chop = 0.45 + uWaveStrength * 0.95;
+        float nx = (cos(p.x * 0.09 + uTime * 1.7 * spd) * 0.06 + cos(p.x * 0.23 - p.y * 0.18 + uTime * 2.3 * spd) * 0.045) * chop;
+        float nz = (sin(p.y * 0.11 + uTime * 1.4 * spd) * 0.06 + sin(p.x * 0.17 + p.y * 0.27 - uTime * 2.1 * spd) * 0.045) * chop;
         vec3 N = normalize(vec3(nx, 1.0, nz));
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 L = normalize(uSunDir);
 
-        // 菲涅尔反射混合海天色
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
         fresnel = clamp(0.08 + fresnel * 0.86, 0.0, 0.92);
         vec3 waterCol = mix(uDeepColor, uSkyColor, fresnel);
 
-        // 波峰微弱亮泽
-        waterCol += vec3(0.04, 0.08, 0.09) * smoothstep(0.08, 0.22, vWaveH);
+        // 大风浪时波峰涌现白色浪花碎沫
+        float crest = smoothstep(0.45, 0.98, vWaveH) * smoothstep(0.35, 1.0, uWaveStrength);
+        float capNoise = 0.5 + 0.5 * sin(p.x * 0.42 + uTime * 2.0) * cos(p.y * 0.37 - uTime * 1.6);
+        waterCol = mix(waterCol, vec3(0.88, 0.95, 1.0), crest * capNoise * 0.42);
 
-        // 阳光海面镜面光斑
         vec3 H = normalize(L + V);
-        float spec = pow(max(dot(N, H), 0.0), 140.0) * max(L.y * 1.6, 0.05);
+        float spec = pow(max(dot(N, H), 0.0), 130.0) * max(L.y * 1.6, 0.05);
         waterCol += uSunColor * spec * 1.35;
 
-        // 指数雾融合（与 Three.js FogExp2 完全一致）
         float dist = length(cameraPosition - vWorldPos);
         float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
         waterCol = mix(waterCol, uFogColor, clamp(fogFactor, 0.0, 1.0));
@@ -232,9 +245,6 @@ function createOceanWater(): THREE.Mesh {
   return mesh
 }
 
-/**
- * 创建船行 Kelvin V 型浪花尾迹材质（稳定世界/UV 坐标 + polygonOffset 防闪烁）
- */
 function createWakeMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -268,19 +278,14 @@ function createWakeMaterial(): THREE.ShaderMaterial {
       varying vec3 vWorldPos;
 
       void main() {
-        // vUv.y = 1.0 为船头，0.0 为尾流末端；vUv.x = 0.5 为中心线
         float along = 1.0 - vUv.y;
         float lateral = abs(vUv.x - 0.5) * 2.0;
 
-        // 典型 Kelvin V 型尾迹展开角（约 19.5°）
         float vArmCenter = 0.06 + along * 0.78;
         float armDist = abs(lateral - vArmCenter);
         float armFoam = exp(-pow(armDist / (0.045 + along * 0.06), 2.0));
 
-        // 船尾螺旋桨中心湍流白沫
         float centerFoam = exp(-pow(lateral / (0.11 + along * 0.14), 2.0)) * 0.72;
-
-        // 确定性流动涟漪（基于 UV 而不依赖易抖动的屏幕导数）
         float ripple = 0.65 + 0.35 * sin(along * 46.0 - uTime * 6.5) * cos(lateral * 22.0);
         float bowCrest = smoothstep(0.90, 0.99, vUv.y) * exp(-pow(lateral / 0.22, 2.0));
 
@@ -298,9 +303,6 @@ function createWakeMaterial(): THREE.ShaderMaterial {
   })
 }
 
-/**
- * 构建马林海岬（北岸）与旧金山半岛（南岸）海岸山丘地形
- */
 function buildCoastalHeadlands(parent: THREE.Group) {
   const matMarin = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -331,7 +333,6 @@ function buildCoastalHeadlands(parent: THREE.Group) {
       const wx = centerX + lx
       const wz = centerZ + lz
 
-      // 靠近桥台与海岸边缘平滑降至海平面以下
       const edgeFade = isNorth
         ? THREE.MathUtils.smoothstep(-wx, 960, 1320)
         : THREE.MathUtils.smoothstep(wx, 960, 1320)
@@ -344,7 +345,6 @@ function buildCoastalHeadlands(parent: THREE.Group) {
       const baseElev = isNorth ? 145 : 88
       let y = (baseElev + ridge) * edgeFade - 14 * (1 - edgeFade)
 
-      // 为桥面引桥留出平坦通道（|z| < 42）
       const roadClear = THREE.MathUtils.smoothstep(Math.abs(wz), 24, 140)
       y = THREE.MathUtils.lerp(Math.min(y, 58), y, roadClear)
       pos.setY(i, y)
@@ -375,13 +375,143 @@ function buildCoastalHeadlands(parent: THREE.Group) {
 }
 
 /**
- * 生成旧金山远景天际线（含夜间自发光窗户纹理、泛美金字塔与 Salesforce 大厦轮廓）
+ * 构建海湾历史地标细节：
+ * 1. 南塔椭圆形防撞围堰（South Pier Elliptical Fender）
+ * 2. 福特堡历史红砖军事堡垒与跨越其上空的钢拱引桥（Fort Point + Steel Arch）
+ * 3. 北岸海岬灯塔（带动态旋转探照光束）与远方恶魔岛（Alcatraz Island）
  */
+function buildBayLandmarks(parent: THREE.Group) {
+  const concreteMat = new THREE.MeshStandardMaterial({ color: '#8f949b', roughness: 0.88 })
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#c83b2b', roughness: 0.45, metalness: 0.44 })
+  const brickMat = new THREE.MeshStandardMaterial({ color: '#8c3f32', roughness: 0.90 })
+  const whiteTowerMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.55 })
+
+  // 1. 南塔外围椭圆形防撞围堰护墙
+  const fenderGeo = new THREE.TorusGeometry(32, 3.8, 10, 40)
+  fenderGeo.rotateX(Math.PI / 2)
+  const southFender = new THREE.Mesh(fenderGeo, concreteMat)
+  southFender.position.set(TOWER_X, 2.2, 0)
+  southFender.scale.set(0.75, 1, 1.28)
+  southFender.receiveShadow = true
+  parent.add(southFender)
+
+  // 2. 南岸福特堡红砖堡垒 + 上方标志性钢拱引桥
+  const fortGroup = new THREE.Group()
+  fortGroup.position.set(1065, 6, 0)
+  const fortBase = new THREE.Mesh(new THREE.BoxGeometry(66, 16, 48), brickMat)
+  fortBase.castShadow = true
+  fortBase.receiveShadow = true
+  fortGroup.add(fortBase)
+  const fortSeawall = new THREE.Mesh(new THREE.BoxGeometry(90, 8, 72), concreteMat)
+  fortSeawall.position.y = -4
+  fortGroup.add(fortSeawall)
+  parent.add(fortGroup)
+
+  // 福特堡上空的南端钢铁拱桥（x = 965..1125）
+  for (const zSign of [-1, 1]) {
+    const archPts: THREE.Vector3[] = []
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24
+      const ax = 965 + t * 160
+      const ay = 14 + Math.sin(t * Math.PI) * 44
+      archPts.push(new THREE.Vector3(ax, ay, zSign * 13.4))
+    }
+    const archCurve = new THREE.CatmullRomCurve3(archPts)
+    const archMesh = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 32, 1.15, 8, false), steelMat)
+    archMesh.castShadow = true
+    parent.add(archMesh)
+
+    // 拱上立柱连接至桥面
+    for (let i = 2; i < 23; i += 3) {
+      const p = archPts[i]
+      const colH = DECK_Y - 7 - p.y
+      if (colH > 1.5) {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(1.1, colH, 1.1), steelMat)
+        col.position.set(p.x, p.y + colH * 0.5, p.z)
+        parent.add(col)
+      }
+    }
+  }
+
+  // 3. 北岸 Lime Point / Point Bonita 海岸灯塔 + 旋转探照光束
+  const lhGroup = new THREE.Group()
+  lhGroup.position.set(-1190, 26, -340)
+  const lhBase = new THREE.Mesh(new THREE.CylinderGeometry(8, 11, 16, 16), concreteMat)
+  const lhTower = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.8, 28, 16), whiteTowerMat)
+  lhTower.position.y = 20
+  const lhLantern = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.8, 3.8, 5, 16),
+    new THREE.MeshBasicMaterial({ color: '#fef08a' }),
+  )
+  lhLantern.position.y = 36
+  lhGroup.add(lhBase, lhTower, lhLantern)
+
+  lighthouseBeamGroup = new THREE.Group()
+  lighthouseBeamGroup.position.y = 36
+  lighthouseBeamMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uOpacity: { value: 0.22 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalV = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewDir;
+      void main() {
+        // 沿光束长度渐隐（vUv.y=1 为灯源端，0 为远端）且在边缘角度软羽化
+        float along = pow(clamp(vUv.y, 0.0, 1.0), 1.6);
+        float edge = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.4);
+        gl_FragColor = vec4(1.0, 0.96, 0.72, along * edge * uOpacity);
+      }
+    `,
+  }) as unknown as THREE.MeshBasicMaterial
+  const coneGeo = new THREE.ConeGeometry(42, 460, 24, 1, true)
+  coneGeo.translate(0, -230, 0)
+  coneGeo.rotateX(Math.PI / 2)
+  const beam1 = new THREE.Mesh(coneGeo, lighthouseBeamMat)
+  const beam2 = new THREE.Mesh(coneGeo, lighthouseBeamMat)
+  beam2.rotation.y = Math.PI
+  lighthouseBeamGroup.add(beam1, beam2)
+  lhGroup.add(lighthouseBeamGroup)
+  parent.add(lhGroup)
+
+  // 4. 恶魔岛（Alcatraz Island）远景轮廓与灯塔
+  const alcGroup = new THREE.Group()
+  alcGroup.position.set(1480, 0, -1080)
+  const alcRock = new THREE.Mesh(new THREE.ConeGeometry(160, 44, 9), new THREE.MeshStandardMaterial({ color: '#4c5244', roughness: 0.95 }))
+  alcRock.position.y = 14
+  alcRock.scale.set(1.4, 0.7, 0.9)
+  const alcHall = new THREE.Mesh(new THREE.BoxGeometry(90, 18, 32), whiteTowerMat)
+  alcHall.position.y = 26
+  const alcLight = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 3.2, 26, 10), whiteTowerMat)
+  alcLight.position.set(35, 34, 0)
+  alcatrazBeaconMat = new THREE.MeshBasicMaterial({ color: '#fef08a' })
+  const alcBulb = new THREE.Mesh(new THREE.SphereGeometry(3.2, 8, 8), alcatrazBeaconMat)
+  alcBulb.position.set(35, 48, 0)
+  alcGroup.add(alcRock, alcHall, alcLight, alcBulb)
+  parent.add(alcGroup)
+}
+
 function buildSanFranciscoSkyline(parent: THREE.Group) {
   const skylineGroup = new THREE.Group()
   skylineGroup.name = 'SanFranciscoSkyline'
 
-  // 程序化大楼玻璃窗发光贴图
   const canvas = document.createElement('canvas')
   canvas.width = 256
   canvas.height = 512
@@ -415,7 +545,6 @@ function buildSanFranciscoSkyline(parent: THREE.Group) {
     metalness: 0.35,
   })
 
-  // 城市陆地基座
   const baseIsland = new THREE.Mesh(
     new THREE.BoxGeometry(2600, 32, 2200),
     new THREE.MeshStandardMaterial({ color: '#27303f', roughness: 0.92 }),
@@ -423,23 +552,20 @@ function buildSanFranciscoSkyline(parent: THREE.Group) {
   baseIsland.position.set(2450, 8, 1700)
   skylineGroup.add(baseIsland)
 
-  // 泛美金字塔标志性尖塔
   const pyramid = new THREE.Mesh(new THREE.ConeGeometry(46, 290, 4), cityWindowMat)
   pyramid.rotation.y = Math.PI / 4
   pyramid.position.set(2240, 165, 1650)
   skylineGroup.add(pyramid)
 
-  // Salesforce 椭圆摩天高塔
   const salesforce = new THREE.Mesh(new THREE.CylinderGeometry(32, 42, 345, 20), cityWindowMat)
   salesforce.position.set(2480, 192, 1820)
   skylineGroup.add(salesforce)
 
-  // 周边 54 座梯度摩天大楼集群
   const boxGeo = new THREE.BoxGeometry(1, 1, 1)
-  const inst = new THREE.InstancedMesh(boxGeo, cityWindowMat, 54)
+  const inst = new THREE.InstancedMesh(boxGeo, cityWindowMat, 58)
   const dummy = new THREE.Object3D()
-  for (let i = 0; i < 54; i++) {
-    const angle = (i / 54) * Math.PI * 2 + (i % 5) * 0.3
+  for (let i = 0; i < 58; i++) {
+    const angle = (i / 58) * Math.PI * 2 + (i % 5) * 0.3
     const radius = 140 + ((i * 73) % 720)
     const bx = 2420 + Math.cos(angle) * radius * 1.15
     const bz = 1720 + Math.sin(angle) * radius * 0.88
@@ -458,13 +584,18 @@ function buildSanFranciscoSkyline(parent: THREE.Group) {
 }
 
 /**
- * 构建主缆、密集吊索、桥面灯柱、塔顶航标与南北锚碇
+ * 构建主缆、双股垂直吊索、铸钢索夹（Cable Bands）、塔身夜景投光灯与桥面路灯发光体
  */
 function buildBridgeCablesAndDetails(parent: THREE.Group) {
   const cableMat = new THREE.MeshStandardMaterial({
     color: '#c83b2b',
     roughness: 0.42,
-    metalness: 0.45,
+    metalness: 0.48,
+  })
+  const bandMat = new THREE.MeshStandardMaterial({
+    color: '#9b2b1f',
+    roughness: 0.48,
+    metalness: 0.58,
   })
   const concreteMat = new THREE.MeshStandardMaterial({
     color: '#888c92',
@@ -472,7 +603,7 @@ function buildBridgeCablesAndDetails(parent: THREE.Group) {
     metalness: 0.04,
   })
 
-  // 1. 南北主缆（粗壮管径 1.48m，确保远景视图中轮廓清晰锐利）
+  // 1. 南北主缆（粗壮管径 1.52m 确保远景清晰）
   for (const zSign of [-1, 1]) {
     const pts: THREE.Vector3[] = []
     const steps = 120
@@ -481,75 +612,105 @@ function buildBridgeCablesAndDetails(parent: THREE.Group) {
       pts.push(new THREE.Vector3(x, getCableHeightAtX(x), zSign * CABLE_Z))
     }
     const curve = new THREE.CatmullRomCurve3(pts)
-    const tubeGeo = new THREE.TubeGeometry(curve, 140, 1.48, 10, false)
+    const tubeGeo = new THREE.TubeGeometry(curve, 140, 1.52, 12, false)
     const cableMesh = new THREE.Mesh(tubeGeo, cableMat)
     cableMesh.castShadow = true
     cableMesh.name = zSign > 0 ? 'MainCableSouth' : 'MainCableNorth'
     parent.add(cableMesh)
   }
 
-  // 2. 垂直吊索（使用单次 InstancedMesh 绘制 216 根，保证性能与清晰度）
+  // 2. 双股平行垂直吊索 + 主缆铸钢索夹环
   const ropeCoords: Array<{ x: number; z: number; h: number }> = []
+  const bandCoords: Array<{ x: number; y: number; z: number; slopeAngle: number }> = []
+
   for (let x = -DECK_HALF_LEN + 40; x <= DECK_HALF_LEN - 40; x += 20) {
     if (Math.abs(Math.abs(x) - TOWER_X) < 18) continue
     const topY = getCableHeightAtX(x)
+    const nextY = getCableHeightAtX(x + 1.0)
+    const slopeAngle = Math.atan2(nextY - topY, 1.0)
     const h = topY - DECK_Y
     if (h > 2.5) {
-      ropeCoords.push({ x, z: -CABLE_Z, h })
-      ropeCoords.push({ x, z: CABLE_Z, h })
+      for (const zSign of [-1, 1]) {
+        const z = zSign * CABLE_Z
+        // 每处索夹垂下前后双股平行吊索（还原真实金门大桥设计）
+        ropeCoords.push({ x: x - 0.52, z, h })
+        ropeCoords.push({ x: x + 0.52, z, h })
+        bandCoords.push({ x, y: topY, z, slopeAngle })
+      }
     }
   }
-  const ropeGeo = new THREE.CylinderGeometry(0.32, 0.32, 1, 6)
+
+  const ropeGeo = new THREE.CylinderGeometry(0.24, 0.24, 1, 6)
   const ropeInst = new THREE.InstancedMesh(ropeGeo, cableMat, ropeCoords.length)
   const dummy = new THREE.Object3D()
   ropeCoords.forEach((rc, idx) => {
     dummy.position.set(rc.x, DECK_Y + rc.h * 0.5, rc.z)
+    dummy.rotation.set(0, 0, 0)
     dummy.scale.set(1, rc.h, 1)
     dummy.updateMatrix()
     ropeInst.setMatrixAt(idx, dummy.matrix)
   })
   ropeInst.instanceMatrix.needsUpdate = true
   ropeInst.castShadow = true
-  ropeInst.name = 'SuspenderRopes'
   parent.add(ropeInst)
 
-  // 3. 南北锚碇房屋与引桥连接台
+  // 主缆铸钢索夹
+  const bandGeo = new THREE.CylinderGeometry(2.05, 2.05, 2.4, 10)
+  bandGeo.rotateZ(Math.PI / 2)
+  const bandInst = new THREE.InstancedMesh(bandGeo, bandMat, bandCoords.length)
+  bandCoords.forEach((bc, idx) => {
+    dummy.position.set(bc.x, bc.y, bc.z)
+    dummy.rotation.set(0, 0, bc.slopeAngle)
+    dummy.scale.set(1, 1, 1)
+    dummy.updateMatrix()
+    bandInst.setMatrixAt(idx, dummy.matrix)
+  })
+  bandInst.instanceMatrix.needsUpdate = true
+  parent.add(bandInst)
+
+  // 3. 南北锚碇与引桥
   for (const xSign of [-1, 1]) {
-    const anch = new THREE.Mesh(new THREE.BoxGeometry(72, 74, 44), concreteMat)
+    const anch = new THREE.Mesh(new THREE.BoxGeometry(76, 76, 46), concreteMat)
     anch.position.set(xSign * (DECK_HALF_LEN + 34), 34, 0)
     anch.castShadow = true
     anch.receiveShadow = true
     parent.add(anch)
 
-    // 延伸引桥公路接入两岸山体
     const approach = new THREE.Mesh(new THREE.BoxGeometry(360, 8, 26), concreteMat)
     approach.position.set(xSign * (DECK_HALF_LEN + 240), DECK_Y - 3, 0)
     approach.receiveShadow = true
     parent.add(approach)
   }
 
-  // 4. 桥塔航空红色信标与桥面路灯发光体
-  const beaconGeo = new THREE.SphereGeometry(2.1, 12, 12)
+  // 4. 桥塔航空红色信标 + 夜间塔身投光灯 + 桥面路灯发光体（与 Blender 灯臂位置精确对齐）
+  const beaconGeo = new THREE.SphereGeometry(2.2, 12, 12)
   for (const tx of [-TOWER_X, TOWER_X]) {
     for (const tz of [-CABLE_Z, CABLE_Z]) {
       const bMat = new THREE.MeshBasicMaterial({ color: '#ff3b30' })
       beaconMaterials.push(bMat)
       const beacon = new THREE.Mesh(beaconGeo, bMat)
-      beacon.position.set(tx, 231.5, tz)
+      beacon.position.set(tx, 232.2, tz)
       parent.add(beacon)
     }
+
+    // 塔身夜间暖橙建筑投光灯（点亮门式横梁与退台塔柱）
+    const flood = new THREE.PointLight('#ffb060', 0, 520, 1.15)
+    flood.position.set(tx, 130, 46)
+    parent.add(flood)
+    towerFloodLights.push(flood)
   }
 
   const lampGeo = new THREE.SphereGeometry(0.85, 8, 8)
   const lampMat = new THREE.MeshBasicMaterial({ color: '#fde68a' })
   streetLampMaterials.push(lampMat)
   const lampPositions: Array<[number, number]> = []
-  for (let x = -DECK_HALF_LEN + 20; x <= DECK_HALF_LEN - 20; x += 60) {
-    lampPositions.push([x, -10.8], [x, 10.8])
+  for (let x = -DECK_HALF_LEN + 20; x <= DECK_HALF_LEN - 20; x += 40) {
+    lampPositions.push([x, -10.0], [x, 10.0])
   }
   const lampInst = new THREE.InstancedMesh(lampGeo, lampMat, lampPositions.length)
   lampPositions.forEach(([lx, lz], i) => {
-    dummy.position.set(lx, DECK_Y + 7.2, lz)
+    dummy.position.set(lx, DECK_Y + 7.45, lz)
+    dummy.rotation.set(0, 0, 0)
     dummy.scale.set(1, 1, 1)
     dummy.updateMatrix()
     lampInst.setMatrixAt(i, dummy.matrix)
@@ -559,8 +720,44 @@ function buildBridgeCablesAndDetails(parent: THREE.Group) {
 }
 
 /**
- * 构建海峡漂浮海雾薄纱层（Karl the Fog）
+ * 构建海峡盘旋飞翔的海湾海鸥群（带双翼扑动动画）
  */
+function buildSeagulls(parent: THREE.Group) {
+  seagullsGroup = new THREE.Group()
+  seagullsGroup.name = 'BaySeagulls'
+  seagullsGroup.visible = bridgeStore.seagullsEnabled
+
+  const wingGeo = new THREE.BoxGeometry(2.1, 0.14, 0.72)
+  wingGeo.translate(1.05, 0, 0)
+  const bodyGeo = new THREE.ConeGeometry(0.32, 2.0, 6)
+  bodyGeo.rotateX(Math.PI / 2)
+  const gullMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.65 })
+
+  for (let i = 0; i < 16; i++) {
+    const gGroup = new THREE.Group()
+    const body = new THREE.Mesh(bodyGeo, gullMat)
+    const leftWing = new THREE.Mesh(wingGeo, gullMat)
+    const rightWing = new THREE.Mesh(wingGeo, gullMat)
+    rightWing.scale.x = -1
+    gGroup.add(body, leftWing, rightWing)
+    seagullsGroup.add(gGroup)
+
+    seagulls.push({
+      group: gGroup,
+      leftWing,
+      rightWing,
+      centerX: ((i % 4) - 1.5) * 320,
+      centerZ: ((i % 3) - 1) * 180,
+      radius: 95 + (i % 5) * 35,
+      baseY: 115 + (i % 6) * 28,
+      angle: (i / 16) * Math.PI * 2,
+      speed: 0.24 + (i % 4) * 0.05,
+      flapPhase: i * 0.9,
+    })
+  }
+  parent.add(seagullsGroup)
+}
+
 function buildCoastalFogBank(parent: THREE.Group) {
   coastalFogGroup = new THREE.Group()
   coastalFogGroup.name = 'KarlTheFogBank'
@@ -595,14 +792,11 @@ function buildCoastalFogBank(parent: THREE.Group) {
   parent.add(coastalFogGroup)
 }
 
-/**
- * 从 Blender 导出的 golden-gate-kit.glb 组装桥塔、实例化桥面、车辆与船只
- */
 async function assembleKitModels(parent: THREE.Group) {
   const gltf = await loadCompressedGLB('models/golden-gate-kit.glb', renderer ?? undefined)
   const kit = gltf.scene
 
-  // 1. 放置南北两座桥塔（Blender X 沿桥，Y 桥宽 -> glTF -Z，Z 高 -> glTF Y）
+  // 1. 南北桥塔
   const towerProto = kit.getObjectByName('GG_Tower')
   if (towerProto) {
     for (const tx of [-TOWER_X, TOWER_X]) {
@@ -618,7 +812,7 @@ async function assembleKitModels(parent: THREE.Group) {
     }
   }
 
-  // 2. 将 GG_DeckSection 转换为 InstancedMesh 沿 2240m 铺设（56 段 = 仅数个 DrawCall）
+  // 2. 实例化 56 段超精细桥面桁架
   const deckProto = kit.getObjectByName('GG_DeckSection')
   if (deckProto) {
     const sectionCount = 56
@@ -632,7 +826,6 @@ async function assembleKitModels(parent: THREE.Group) {
       }
     })
 
-    // 按材质合并为实例化渲染以大幅提升帧率
     const dummy = new THREE.Object3D()
     for (const srcMesh of childMeshes) {
       const inst = new THREE.InstancedMesh(srcMesh.geometry, srcMesh.material, sectionCount)
@@ -653,7 +846,7 @@ async function assembleKitModels(parent: THREE.Group) {
     }
   }
 
-  // 3. 实例化 54 辆过桥车辆（轿车/巴士/卡车）与车灯
+  // 3. 实例化 54 辆六车道穿梭车辆
   const sedanProto = kit.getObjectByName('GG_Sedan')
   const busProto = kit.getObjectByName('GG_Bus')
   const truckProto = kit.getObjectByName('GG_Truck')
@@ -676,13 +869,12 @@ async function assembleKitModels(parent: THREE.Group) {
     if (!proto) continue
     const lane = lanes[i % lanes.length]
     const vGroup = new THREE.Group()
-    const model = proto.clone(true)
-    vGroup.add(model)
+    vGroup.add(proto.clone(true))
 
     const headMat = new THREE.MeshBasicMaterial({ color: '#fff9d6' })
     const tailMat = new THREE.MeshBasicMaterial({ color: '#ff2d20' })
     const isLarge = proto === busProto || proto === truckProto
-    const halfLen = isLarge ? 5.6 : 2.25
+    const halfLen = isLarge ? 5.75 : 2.3
 
     const headMesh = new THREE.Mesh(lightGeo, headMat)
     headMesh.position.set(halfLen, 0.72, 0)
@@ -705,23 +897,25 @@ async function assembleKitModels(parent: THREE.Group) {
     })
   }
 
-  // 4. 放置穿梭海湾的货轮与帆船（自带无闪烁 V 型尾迹浪花）
+  // 4. 放置穿梭海湾的货轮、帆船与双层观光渡轮（自带无闪烁 V 型尾迹浪花）
   const cargoProto = kit.getObjectByName('GG_CargoShip')
   const sailProto = kit.getObjectByName('GG_Sailboat')
+  const ferryProto = kit.getObjectByName('GG_Ferry')
 
   const vesselConfigs = [
-    { proto: cargoProto, x: -160, z: -450, dir: 1 as const, speed: 22, wakeW: 92, wakeL: 340 },
-    { proto: cargoProto, x: 260, z: 580, dir: -1 as const, speed: 18, wakeW: 86, wakeL: 320 },
+    { proto: cargoProto, x: -160, z: -450, dir: 1 as const, speed: 22, wakeW: 94, wakeL: 340 },
+    { proto: cargoProto, x: 260, z: 580, dir: -1 as const, speed: 18, wakeW: 88, wakeL: 320 },
+    { proto: ferryProto, x: -30, z: -120, dir: 1 as const, speed: 25, wakeW: 48, wakeL: 185 },
+    { proto: ferryProto, x: 350, z: 240, dir: -1 as const, speed: 23, wakeW: 48, wakeL: 185 },
     { proto: sailProto, x: -340, z: 180, dir: 1 as const, speed: 13, wakeW: 26, wakeL: 110 },
-    { proto: sailProto, x: 95, z: -220, dir: -1 as const, speed: 15, wakeW: 26, wakeL: 110 },
-    { proto: sailProto, x: 420, z: -640, dir: 1 as const, speed: 12, wakeW: 24, wakeL: 100 },
+    { proto: sailProto, x: 95, z: -260, dir: -1 as const, speed: 15, wakeW: 26, wakeL: 110 },
+    { proto: sailProto, x: 430, z: -640, dir: 1 as const, speed: 12, wakeW: 24, wakeL: 100 },
   ]
 
   for (const cfg of vesselConfigs) {
     if (!cfg.proto) continue
     const vGroup = new THREE.Group()
     const shipModel = cfg.proto.clone(true)
-    // 船头原沿 +X 方向，绕 Y 旋转 -PI/2 使其沿 +Z 方向航行穿过桥底
     shipModel.rotation.y = -Math.PI / 2
     shipModel.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
@@ -731,12 +925,12 @@ async function assembleKitModels(parent: THREE.Group) {
     })
     vGroup.add(shipModel)
 
-    // 浪花网格严格置于海浪波峰之上（y = 0.56），彻底防止切换视角时与海面 Z-Fighting 闪烁
+    // 浪花网格严格置于海浪最大波峰之上（y = 0.68），彻底避免任何风浪强度下的 Z-Fighting 闪烁
     const wakeMat = createWakeMaterial()
     const wakeGeo = new THREE.PlaneGeometry(cfg.wakeW, cfg.wakeL)
     wakeGeo.rotateX(-Math.PI / 2)
     const wakeMesh = new THREE.Mesh(wakeGeo, wakeMat)
-    wakeMesh.position.set(0, 0.56, -cfg.wakeL * 0.43)
+    wakeMesh.position.set(0, 0.68, -cfg.wakeL * 0.43)
     wakeMesh.renderOrder = 2
     vGroup.add(wakeMesh)
 
@@ -755,14 +949,11 @@ async function assembleKitModels(parent: THREE.Group) {
   }
 }
 
-/**
- * 根据时间（0..24h）与雾效百分比更新天空、光照、海雾、城市夜灯及车灯
- */
 function updateAtmosphere() {
   const hour = bridgeStore.timeOfDay
   const fogPct = bridgeStore.fogDensity / 100
+  const wavePct = bridgeStore.waveIntensity / 100
 
-  // 太阳位置弧线（6:00 日出，12:30 最高，18:45 日落）
   const sunAngle = ((hour - 6) / 24) * Math.PI * 2
   const sunElev = Math.sin(sunAngle)
   const sunAzimuth = Math.cos(sunAngle)
@@ -772,7 +963,6 @@ function updateAtmosphere() {
   const sunsetWeight = Math.exp(-Math.pow((sunElev - 0.08) / 0.19, 2))
   const nightWeight = 1 - dayWeight
 
-  // 天空颜色插值
   const zenithDay = new THREE.Color('#1e4fb8')
   const zenithSunset = new THREE.Color('#3b2358')
   const zenithNight = new THREE.Color('#040714')
@@ -789,9 +979,7 @@ function updateAtmosphere() {
     .lerp(horizonDay, dayWeight)
     .lerp(horizonSunset, sunsetWeight * 0.9)
 
-  // 海雾颜色混合，使远景桥体轮廓在雾中依然具有清晰对比度
   const fogBaseCol = horizonCol.clone().lerp(new THREE.Color('#cbd5e1'), dayWeight * 0.35)
-  // 控制最大雾浓度，确保远景机位仍可看清标志性国际橙桥塔
   const density = 0.00004 + fogPct * 0.00046
 
   if (scene.value) {
@@ -813,6 +1001,7 @@ function updateAtmosphere() {
   }
 
   if (oceanShaderMat) {
+    oceanShaderMat.uniforms.uWaveStrength.value = wavePct
     oceanShaderMat.uniforms.uSunDir.value.copy(sunDir)
     oceanShaderMat.uniforms.uSunColor.value.set(sunsetWeight > 0.35 ? '#ffa95c' : '#fff7e0')
     oceanShaderMat.uniforms.uSkyColor.value.copy(horizonCol)
@@ -833,7 +1022,6 @@ function updateAtmosphere() {
 
   if (sunLightRef.value) {
     const lightPos = sunDir.clone().multiplyScalar(1800)
-    // 夜间保留柔和月光角度以维持桥塔立体阴影不突变闪烁
     if (sunElev < 0.08) {
       lightPos.set(-600, 750, -900)
     }
@@ -851,8 +1039,26 @@ function updateAtmosphere() {
     hemiLightRef.value.color.copy(zenithCol.clone().lerp(new THREE.Color('#ffffff'), 0.45))
   }
 
+  const lightsOn = bridgeStore.floodlightsEnabled
+  const nightGlow = lightsOn && (nightWeight > 0.25 || fogPct > 0.55)
+
   if (cityWindowMat) {
     cityWindowMat.emissiveIntensity = 0.15 + nightWeight * 1.45 + sunsetWeight * 0.55
+  }
+
+  // 桥塔投光灯与灯塔探照光束亮度
+  for (const fl of towerFloodLights) {
+    fl.intensity = lightsOn ? (nightWeight * 2200 + sunsetWeight * 850 + 40) : 0
+  }
+  if (lighthouseBeamGroup && lighthouseBeamMat) {
+    lighthouseBeamGroup.visible = lightsOn && (nightWeight > 0.15 || fogPct > 0.45)
+    const beamShader = lighthouseBeamMat as unknown as THREE.ShaderMaterial
+    if (beamShader.uniforms?.uOpacity) {
+      beamShader.uniforms.uOpacity.value = 0.16 + nightWeight * 0.22 + fogPct * 0.10
+    }
+  }
+  if (alcatrazBeaconMat) {
+    alcatrazBeaconMat.color.set(lightsOn ? '#fef08a' : '#475569')
   }
 
   if (coastalFogGroup) {
@@ -863,10 +1069,8 @@ function updateAtmosphere() {
     })
   }
 
-  // 路灯与车辆夜间照明强度
-  const nightGlow = nightWeight > 0.35 || fogPct > 0.55
   for (const lMat of streetLampMaterials) {
-    lMat.color.set(nightGlow ? '#fef08a' : '#78716c')
+    lMat.color.set(lightsOn && (nightGlow || sunsetWeight > 0.2) ? '#fef08a' : '#78716c')
   }
   for (const v of vehicles) {
     v.headlightMat.color.set(nightGlow ? '#ffffff' : '#cbd5e1')
@@ -874,9 +1078,6 @@ function updateAtmosphere() {
   }
 }
 
-/**
- * 响应机位预设切换（通过 GSAP 平滑飞行）
- */
 function flyToPreset(presetId: string) {
   const preset = BRIDGE_CAMERA_PRESETS.find((p) => p.id === presetId)
   if (!preset || !rigRef.value) return
@@ -884,8 +1085,22 @@ function flyToPreset(presetId: string) {
 }
 
 watch(
-  () => [bridgeStore.timeOfDay, bridgeStore.fogDensity],
+  () => [
+    bridgeStore.timeOfDay,
+    bridgeStore.fogDensity,
+    bridgeStore.waveIntensity,
+    bridgeStore.floodlightsEnabled,
+  ],
   () => updateAtmosphere(),
+)
+
+watch(
+  () => bridgeStore.seagullsEnabled,
+  (show) => {
+    if (seagullsGroup) {
+      seagullsGroup.visible = show
+    }
+  },
 )
 
 watch(
@@ -898,7 +1113,6 @@ watch(
 )
 
 onMounted(async () => {
-  // 配置相机远近裁剪面以彻底避免大跨度海湾场景 Z-Fighting
   if (camera.value && 'near' in camera.value) {
     const persp = camera.value as THREE.PerspectiveCamera
     persp.near = 2.0
@@ -906,7 +1120,6 @@ onMounted(async () => {
     persp.updateProjectionMatrix()
   }
 
-  // 配置固定阴影视锥，切换机位时阴影绝对稳定不闪烁
   if (sunLightRef.value) {
     const cam = sunLightRef.value.shadow.camera
     cam.left = -1350
@@ -926,8 +1139,10 @@ onMounted(async () => {
       rootGroup.value.add(createSkyDome())
       rootGroup.value.add(createOceanWater())
       buildCoastalHeadlands(rootGroup.value)
+      buildBayLandmarks(rootGroup.value)
       buildSanFranciscoSkyline(rootGroup.value)
       buildBridgeCablesAndDetails(rootGroup.value)
+      buildSeagulls(rootGroup.value)
       buildCoastalFogBank(rootGroup.value)
       await assembleKitModels(rootGroup.value)
       updateAtmosphere()
@@ -943,7 +1158,6 @@ onMounted(async () => {
 onBeforeRender(({ elapsed, delta }) => {
   const dt = Math.min(delta, 0.05)
 
-  // 更新海浪和浪花时间（即使暂停车辆，海面微澜仍保留自然呼吸感）
   if (oceanShaderMat) {
     oceanShaderMat.uniforms.uTime.value = elapsed
   }
@@ -951,22 +1165,47 @@ onBeforeRender(({ elapsed, delta }) => {
     v.wakeMat.uniforms.uTime.value = elapsed
   }
 
-  // 塔顶航空信标周期性闪烁
+  // 塔顶航空信标闪烁
   const pulse = 0.45 + 0.55 * Math.sin(elapsed * 3.1)
   for (const bMat of beaconMaterials) {
-    bMat.color.setRGB(1.0 * pulse + 0.25, 0.14 * pulse, 0.1 * pulse)
+    bMat.color.setRGB(
+      bridgeStore.floodlightsEnabled ? 1.0 * pulse + 0.25 : 0.35,
+      bridgeStore.floodlightsEnabled ? 0.14 * pulse : 0.1,
+      0.1,
+    )
   }
 
-  // 海雾随海风缓缓飘过桥跨
+  // 海岸灯塔探照光束旋转
+  if (lighthouseBeamGroup && lighthouseBeamGroup.visible) {
+    lighthouseBeamGroup.rotation.y += dt * 0.65
+  }
+
+  // 海雾漂移速度随风浪联动
+  const windScale = 0.7 + (bridgeStore.waveIntensity / 100) * 1.4
   if (coastalFogGroup) {
     coastalFogGroup.children.forEach((m, idx) => {
-      m.position.x = -1100 + (((elapsed * 14 + idx * 165) % 2200))
+      m.position.x = -1100 + ((elapsed * 14 * windScale + idx * 165) % 2200)
     })
   }
 
   if (bridgeStore.isPaused) return
 
-  // 更新桥面穿梭车流（受车流密度滑块实时控制数量与速度）
+  // 盘旋海鸥飞行与拍翅动画
+  if (bridgeStore.seagullsEnabled) {
+    for (const g of seagulls) {
+      g.angle += g.speed * dt
+      const gx = g.centerX + Math.cos(g.angle) * g.radius
+      const gz = g.centerZ + Math.sin(g.angle) * g.radius
+      const gy = g.baseY + Math.sin(elapsed * 1.6 + g.flapPhase) * 6.5
+      g.group.position.set(gx, gy, gz)
+      g.group.rotation.y = -g.angle
+      const flap = Math.sin(elapsed * 7.5 + g.flapPhase) * 0.48
+      g.leftWing.rotation.z = flap
+      g.rightWing.rotation.z = -flap
+    }
+  }
+
+  // 车流模拟
   const activeCount = Math.max(
     0,
     Math.round((bridgeStore.trafficDensity / 100) * vehicles.length),
@@ -987,20 +1226,29 @@ onBeforeRender(({ elapsed, delta }) => {
     v.group.position.x = xPos
   })
 
-  // 更新海湾航行船只位置
-  for (const vessel of vessels) {
-    vessel.z += vessel.direction * vessel.speed * dt
-    if (vessel.z > 1800) vessel.z = -1800
-    if (vessel.z < -1800) vessel.z = 1800
-    vessel.group.position.z = vessel.z
+  // 航船速度受控更新
+  const vesselMult = bridgeStore.vesselSpeed / 100
+  if (vesselMult > 0) {
+    for (const vessel of vessels) {
+      vessel.z += vessel.direction * vessel.speed * vesselMult * dt
+      if (vessel.z > 1800) vessel.z = -1800
+      if (vessel.z < -1800) vessel.z = 1800
+      vessel.group.position.z = vessel.z
+    }
   }
 })
 
 onUnmounted(() => {
   vehicles.length = 0
   vessels.length = 0
+  seagulls.length = 0
   beaconMaterials.length = 0
   streetLampMaterials.length = 0
+  towerFloodLights.length = 0
+  seagullsGroup = null
+  lighthouseBeamGroup = null
+  lighthouseBeamMat = null
+  alcatrazBeaconMat = null
   oceanShaderMat = null
   skyShaderMat = null
   cityWindowMat = null

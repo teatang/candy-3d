@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
+  Bird,
   Camera,
   Car,
   CloudFog,
   Compass,
+  Lightbulb,
   Pause,
   Play,
   RotateCcw,
+  Ship,
   SunMedium,
+  Waves,
   ZoomIn,
 } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
@@ -20,13 +24,16 @@ import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import Separator from '@/components/ui/Separator.vue'
 import Slider from '@/components/ui/Slider.vue'
+import Switch from '@/components/ui/Switch.vue'
 
 /**
- * 金门大桥实时控制 HUD 面板（支持中英文）
- * - 支持昼夜时间滑块与预设（晨曦/晴昼/日落/夜色）
- * - 支持海雾浓度、车流密度调节与播放暂停
- * - 支持 5 大机位快速切换及镜头距离无级调节
- * - 自适应手机窄屏折叠与桌面侧边悬浮面板
+ * 金门大桥实时环境控制台 HUD 面板（支持中英文）
+ * 集成：
+ * - 5 大机位预设与镜头距离无级调节
+ * - 昼夜时间滑块与快速时段预设
+ * - 海雾浓度、海湾风浪强度
+ * - 桥面车流密度、航船巡航速度
+ * - 桥塔亮灯与灯塔开关、海湾海鸥开关
  */
 const emit = defineEmits<{
   selectPreset: [id: string]
@@ -52,9 +59,7 @@ const currentPresetLabel = computed(() => {
 
 <template>
   <!-- 顶部左下角简洁标题胶囊（仅大屏展示，避免平板窄屏与右侧控制台重叠） -->
-  <div
-    class="pointer-events-none fixed left-5 top-24 z-30 hidden lg:block"
-  >
+  <div class="pointer-events-none fixed left-5 top-24 z-30 hidden lg:block">
     <div
       class="inline-flex items-center gap-2.5 rounded-2xl border border-white/12 bg-zinc-950/65 px-4 py-2 backdrop-blur-xl shadow-xl"
     >
@@ -68,7 +73,7 @@ const currentPresetLabel = computed(() => {
     </div>
   </div>
 
-  <!-- 可折叠主控制面板 -->
+  <!-- 可折叠实时环境控制台 -->
   <transition
     enter-active-class="transition duration-250 ease-out"
     enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:translate-x-4"
@@ -79,9 +84,9 @@ const currentPresetLabel = computed(() => {
   >
     <Card
       v-if="appStore.hudVisible"
-      class="fixed bottom-3 left-3 right-3 z-30 max-h-[38vh] overflow-y-auto p-3.5 sm:p-4 sm:bottom-5 sm:left-auto sm:right-5 sm:top-24 sm:max-h-[calc(100vh-7.5rem)] sm:w-[330px]"
+      class="fixed bottom-3 left-3 right-3 z-30 max-h-[40vh] overflow-y-auto p-3.5 sm:p-4 sm:bottom-5 sm:left-auto sm:right-5 sm:top-24 sm:max-h-[calc(100vh-7.5rem)] sm:w-[345px]"
     >
-      <div class="space-y-4">
+      <div class="space-y-3.5">
         <!-- 面板头部 -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
@@ -148,7 +153,7 @@ const currentPresetLabel = computed(() => {
         <Separator />
 
         <!-- 镜头距离滑块 -->
-        <div class="space-y-1.5">
+        <div class="space-y-1">
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <ZoomIn class="h-3.5 w-3.5 text-sky-400" />
@@ -167,7 +172,7 @@ const currentPresetLabel = computed(() => {
         </div>
 
         <!-- 昼夜时间控制 -->
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <SunMedium class="h-3.5 w-3.5 text-amber-400" />
@@ -200,8 +205,8 @@ const currentPresetLabel = computed(() => {
           </div>
         </div>
 
-        <!-- 海雾浓度控制 -->
-        <div class="space-y-1.5">
+        <!-- 海雾与风浪 -->
+        <div class="space-y-1">
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <CloudFog class="h-3.5 w-3.5 text-slate-300" />
@@ -218,8 +223,27 @@ const currentPresetLabel = computed(() => {
           />
         </div>
 
-        <!-- 桥面车流控制 -->
-        <div class="space-y-1.5">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+              <Waves class="h-3.5 w-3.5 text-cyan-400" />
+              {{ localeStore.t.bridge.waveLabel }}
+            </span>
+            <span class="font-mono text-cyan-300">{{ bridgeStore.waveIntensity }}%</span>
+          </div>
+          <Slider
+            v-model="bridgeStore.waveIntensity"
+            :min="0"
+            :max="100"
+            :step="2"
+            :aria-label="localeStore.t.bridge.waveLabel"
+          />
+        </div>
+
+        <Separator />
+
+        <!-- 桥面车流与航船速度 -->
+        <div class="space-y-1">
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <Car class="h-3.5 w-3.5 text-emerald-400" />
@@ -234,6 +258,47 @@ const currentPresetLabel = computed(() => {
             :step="2"
             :aria-label="localeStore.t.bridge.trafficLabel"
           />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+              <Ship class="h-3.5 w-3.5 text-indigo-400" />
+              {{ localeStore.t.bridge.vesselSpeedLabel }}
+            </span>
+            <span class="font-mono text-indigo-300">{{ bridgeStore.vesselSpeed }}%</span>
+          </div>
+          <Slider
+            v-model="bridgeStore.vesselSpeed"
+            :min="0"
+            :max="200"
+            :step="5"
+            :aria-label="localeStore.t.bridge.vesselSpeedLabel"
+          />
+        </div>
+
+        <!-- 快捷环境开关：桥塔亮灯与灯塔 / 海鸥盘旋 -->
+        <div class="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-xs">
+          <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span class="flex items-center gap-1.5 text-zinc-200">
+              <Lightbulb class="h-3.5 w-3.5 text-amber-300" />
+              {{ localeStore.t.bridge.floodlightsLabel }}
+            </span>
+            <Switch
+              v-model="bridgeStore.floodlightsEnabled"
+              :aria-label="localeStore.t.bridge.floodlightsLabel"
+            />
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span class="flex items-center gap-1.5 text-zinc-200">
+              <Bird class="h-3.5 w-3.5 text-sky-300" />
+              {{ localeStore.t.bridge.seagullsLabel }}
+            </span>
+            <Switch
+              v-model="bridgeStore.seagullsEnabled"
+              :aria-label="localeStore.t.bridge.seagullsLabel"
+            />
+          </label>
         </div>
 
         <div class="rounded-xl bg-white/5 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">

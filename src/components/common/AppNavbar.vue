@@ -20,8 +20,8 @@ const isScenePage = computed(() => route.name === 'golden-gate' || route.name ==
 
 const navLinks = computed(() => [
   { name: 'home', label: localeStore.t.nav.home, to: '/', icon: Home },
-  { name: 'golden-gate', label: localeStore.t.nav.goldenGate, to: '/golden-gate', icon: Compass },
   { name: 'solar-system', label: localeStore.t.nav.solarSystem, to: '/solar-system', icon: Globe },
+  { name: 'golden-gate', label: localeStore.t.nav.goldenGate, to: '/golden-gate', icon: Compass },
 ])
 
 // 语言或路由切换时同步刷新浏览器标签标题

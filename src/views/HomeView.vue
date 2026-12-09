@@ -152,7 +152,7 @@ onMounted(() => {
           </p>
 
           <div class="hero-stagger flex flex-wrap items-center gap-3 pt-1">
-            <RouterLink to="/golden-gate">
+            <RouterLink to="/solar-system">
               <Button
                 variant="candy"
                 size="lg"
@@ -161,15 +161,15 @@ onMounted(() => {
                 <span
                   class="animate-shimmer-sweep pointer-events-none absolute inset-y-0 left-0 w-16 bg-white/25 blur-sm"
                 />
-                <Compass class="h-4 w-4" />
-                {{ localeStore.t.home.ctaPrimary }}
+                <Globe class="h-4 w-4 transition-transform group-hover:rotate-12" />
+                {{ localeStore.t.home.ctaSecondary }}
                 <ArrowRight class="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Button>
             </RouterLink>
-            <RouterLink to="/solar-system">
+            <RouterLink to="/golden-gate">
               <Button variant="outline" size="lg" class="group">
-                <Globe class="h-4 w-4 text-sky-400 transition-transform group-hover:rotate-12" />
-                {{ localeStore.t.home.ctaSecondary }}
+                <Compass class="h-4 w-4 text-orange-400" />
+                {{ localeStore.t.home.ctaPrimary }}
               </Button>
             </RouterLink>
           </div>

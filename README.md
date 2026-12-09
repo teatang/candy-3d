@@ -19,17 +19,17 @@
 ### 已上线 3D 展品
 
 1. **炫酷糖果 3D 首页展厅 (`/`)**
-   - 融合极光呼吸背景、GSAP 编排入场动画、鼠标聚光追踪、流光展品卡片与滚动预告彩带。
-   - 右侧嵌入可实时拖动旋转、支持视差反馈的糖果宝石晶体 3D 互动展台，并预留后续更多 3D 模型扩展槽位。
-2. **金门大桥实时探索 (`/golden-gate`)**
-   - 还原 Art Deco 阶梯型国际橙桥塔（`GG_Tower`）、抛物线悬索主缆、密集垂直吊索、混凝土桥墩防撞围堰、马林海岬与旧金山半岛地形、远景旧金山天际线（含泛美金字塔、Salesforce 大厦与夜间亮窗）。
-   - 六车道双向穿梭车流（轿车/巴士/卡车，夜间及大雾自动亮灯）与海湾航行货轮/帆船（自带 V 型 Kelvin 尾迹浪花）。
-   - 固定世界空间 `2048×2048` 阴影视锥与波峰上方 `polygonOffset` 浪花着色器，切换机位时阴影与浪花零闪烁，远景依然清晰可见桥体结构。
-   - 支持昼夜时间连续滑块与预设（晨曦/晴昼/日落/夜色）、海雾浓度、车流密度、5 大机位切换及镜头距离无级调节。
-3. **交互太阳系 3D 模型 (`/solar-system`)**
+   - 融合极光呼吸背景、GSAP 编排入场动画、鼠标聚光追踪、流光展品卡片与滚动预告彩带，并将**交互太阳系**置顶为首要推荐展品。
+   - 右侧嵌入可实时拖动旋转的简化银河系 3D 互动舞台，并预留后续更多 3D 模型扩展槽位。
+2. **交互太阳系 3D 模型 (`/solar-system`)**
    - 包含太阳、八大行星、位于火木之间的**谷神星与 2,100 颗 3D 岩石主小行星带**，以及 12 颗代表性卫星（共 21 颗可聚焦天体），呈现自转、公转、真实轴倾角（如金星逆向自转、天王星 `97.77°` 躺倒自转、海卫一逆行轨道）。
    - 2K 级高精细贴图与凹凸法线立体质感：地球具备有机沿海城市灯火与路网脉络、山脊法线凹凸阴影、独立旋转气旋云层与蔚蓝瑞利大气光晕；行星普遍配备定制大气边缘散射外壳；土星拥有 2048px 精度多层透光环与本体投影；月球、水星、火星、谷神星具备撞击坑凹凸起伏，火卫一/二采用不规则岩石雕刻轮廓。
    - 支持点击天体、点击 3D 投影标签、分级目录选择、上一颗/下一颗切换，镜头平滑跟拍且支持随时拖动自由接管；提供 **受光面、晨昏线、极区、夜侧、细节机位** 5 大视角，以及暂停、倍速、自转/公转/轨道线/标签/小行星带开关与百科信息面板（含 NASA/JPL 资料来源与展示比例说明）。
+3. **金门大桥实时探索 (`/golden-gate`)**
+   - 还原精细 Art Deco 四级阶梯型国际橙桥塔（含角柱翼肋、门式拱形斜托与索鞍盖板）、抛物线悬索主缆、铸钢索夹与双股平行吊索、带中央隔离栏/观景凸台/弯臂路灯柱的六车道桥面、南塔椭圆防撞围堰、福特堡钢拱与红砖堡垒、马林海岬旋转探照灯塔、恶魔岛及远景旧金山天际线。
+   - 六车道双向穿梭车流（带车轮与夜间车灯的轿车/巴士/卡车）、海湾航行货轮/帆船/双层观光渡轮（自带 V 型 Kelvin 尾迹浪花）与海峡盘旋海鸥群。
+   - 固定世界空间 `2048×2048` 阴影视锥与波峰上方 `polygonOffset` 浪花着色器，切换机位与调节风浪时阴影与浪花零闪烁。
+   - 实时环境控制台支持昼夜时间（滑块+预设）、海雾浓度、海湾风浪强度、车流密度、航船速度、桥塔亮灯与灯塔开关、海湾海鸥开关、5 大机位切换及镜头距离调节。
 
 ### 技术栈
 
@@ -62,7 +62,7 @@ pnpm run build
 
 模型压缩产物体积：
 - `public/models/candy-mascot.glb`：简化银河系（棒旋银心 + 四旋臂 + 猎户臂太阳系标 + 1024px KTX2 星云纹理）
-- `public/models/golden-gate-kit.glb`：`395.7 KB -> 99 KB`
+- `public/models/golden-gate-kit.glb`：`266 KB`（Draco + 1024px KTX2 钢板铆钉与沥青路面纹理，含精细桥塔/桥面/车辆/货轮/渡轮/帆船）
 - `public/models/solar-kit.glb`：`16374.5 KB -> 6705.5 KB`（含 30 张高精 KTX2 色彩/RDO-UASTC 地形法线/粗糙度/云层/行星环贴图与 3 种 Blender 雕刻岩石小行星原型）
 
 ### 快捷键与操作指南
@@ -111,16 +111,16 @@ pnpm run release:major
 ### Featured Interactive Exhibits
 
 1. **Candy 3D Gallery Homepage (`/`)**
-   - Showcases an interactive 3D faceted crystal centerpiece inside a sleek aurora-lit stage with GSAP entrance choreography, mouse spotlight tracking, shimmer hover cards, and a kinetic upcoming-worlds marquee—crafted purely around visual wonder without exposing low-level engineering jargon.
-2. **Golden Gate Bridge Explorer (`/golden-gate`)**
-   - Detailed recreation of the stepped Art Deco International Orange towers (`GG_Tower`), catenary main cables, vertical suspenders, concrete piers, six-lane steel truss deck, Marin Headlands, San Francisco Peninsula, and distant SF skyline (including Transamerica Pyramid, Salesforce Tower, and illuminated night windows).
-   - Live multi-lane traffic (sedans, buses, trucks with automatic night/fog headlights) and bay vessels (cargo ships & sailboats) carving Kelvin V-wakes across animated ocean waves.
-   - Engineered with a stationary world-space shadow frustum and wave-crest-elevated `polygonOffset` wake shaders so **shadows and wakes never flicker** when switching between viewpoints, while keeping the bridge silhouette crisp from afar.
-   - Interactive controls for time of day (`0–24h` + Dawn/Noon/Sunset/Night presets), coastal fog (Karl the Fog), traffic density, camera distance, and 5 scenic presets.
-3. **Interactive 3D Solar System (`/solar-system`)**
+   - Showcases an interactive stylized barred-spiral Milky Way galaxy centerpiece inside a sleek aurora-lit stage with GSAP entrance choreography, mouse spotlight tracking, shimmer hover cards, and a kinetic upcoming-worlds marquee—featuring **Interactive Solar System** as the primary #1 exhibit.
+2. **Interactive 3D Solar System (`/solar-system`)**
    - Includes the Sun, all 8 planets, **Ceres and a 2,100-asteroid 3D Main Asteroid Belt** orbiting between Mars and Jupiter, plus 12 representative moons (21 focusable bodies total), displaying spin direction, orbital revolution, true axial tilts (e.g., Venus retrograde, Uranus `97.77°` sideways tilt, Triton retrograde orbit).
-   - High-resolution up-to-2K planetary textures, bump/normal relief, atmospheric Fresnel rim shells across major worlds, sculpted rocky silhouettes for Phobos/Deimos & asteroids, organic metropolitan night lights on Earth, Saturn’s 2048px multi-band rings (C, B, Cassini Division, A) with planet shadow projection, and detailed lunar crater relief.
+   - High-resolution up-to-2K planetary textures, tangent-space normal & roughness relief, atmospheric Fresnel rim shells across major worlds, sculpted rocky silhouettes for Phobos/Deimos & asteroids, organic metropolitan night lights on Earth, Saturn’s 2048px multi-band rings (C, B, Cassini Division, A) with planet shadow projection, and detailed lunar crater relief.
    - Supports clicking 3D bodies or projected labels, hierarchical catalog selection, Prev/Next body switching, smooth GSAP relative-offset camera tracking with instant drag takeover, 5 astronomy angles (**Dayside, Terminator, Polar, Nightside, Detail**), simulation toggles (Pause, Speed, Spin, Orbit, Paths, Labels, Asteroid Belt), and a detailed info panel with NASA/JPL sources and display-scale adjustment notes.
+3. **Golden Gate Bridge Explorer (`/golden-gate`)**
+   - Finely detailed Art Deco stepped International Orange towers (with chamfered pilasters, portal arch brackets, and summit catwalks), catenary main cables with cast-steel clamp collars and twin parallel suspenders, six-lane truss deck with center barrier, sidewalk viewing bays, and curved Art Deco lamp posts, South Pier elliptical fender, Fort Point steel arch & brick bastion, rotating coastal lighthouse beam, Alcatraz Island, and distant SF skyline.
+   - Live multi-lane traffic (sedans, buses, trucks), bay vessels (cargo ships, double-deck ferries, sailboats carving Kelvin V-wakes), and circling bay seagulls.
+   - Engineered with a stationary world-space shadow frustum and wave-crest-elevated `polygonOffset` wake shaders so **shadows and wakes never flicker** when switching viewpoints or adjusting swell.
+   - Expanded Environment Console with Time of Day (`0–24h` + presets), Coastal Fog, Bay Swell & Wind, Traffic Density, Vessel Cruise Speed, Tower Floodlights & Beacon toggle, Circling Bay Gulls toggle, Camera Distance, and 5 scenic presets.
 
 ### Tech Stack
 

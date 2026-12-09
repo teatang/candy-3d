@@ -93,7 +93,11 @@ export const MESSAGES = {
       cameraDistance: '镜头距离',
       timeOfDay: '昼夜时间',
       fogLabel: '旧金山海雾 (Karl)',
+      waveLabel: '海湾风浪强度',
       trafficLabel: '桥面车流密度',
+      vesselSpeedLabel: '航船航行速度',
+      floodlightsLabel: '桥塔亮灯与灯塔',
+      seagullsLabel: '海湾盘旋海鸥',
       controlsHint:
         '操作提示：拖拽旋转、滚轮/双指缩放；按键 1-5 切换机位、Space 暂停、H 隐藏面板。',
     },
@@ -226,7 +230,11 @@ export const MESSAGES = {
       cameraDistance: 'Camera Distance',
       timeOfDay: 'Time of Day',
       fogLabel: 'San Francisco Fog (Karl)',
+      waveLabel: 'Bay Swell & Wind',
       trafficLabel: 'Bridge Traffic Density',
+      vesselSpeedLabel: 'Vessel Cruise Speed',
+      floodlightsLabel: 'Tower Floodlights & Beacon',
+      seagullsLabel: 'Circling Bay Gulls',
       controlsHint:
         'Controls: Drag to orbit, scroll/pinch to zoom; Keys 1-5 switch views, Space pauses, H toggles HUD.',
     },
