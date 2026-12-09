@@ -85,7 +85,7 @@ pnpm run build
 ### 部署与版本发布（Release-it + GitHub Actions）
 
 #### 1. 自动化版本发布 (`release-it`)
-项目已集成 `release-it` 与 `@release-it/conventional-changelog`（配置文件：`.release-it.json`）：
+项目已集成 `release-it` 与 `@release-it/conventional-changelog`（配置文件：`.release-it.ts`）：
 
 ```bash
 # 交互式向导发布（自动运行 typecheck + build -> 更新版本号与 CHANGELOG.md -> 提交并推送 v* 标签）
@@ -179,7 +179,7 @@ pnpm run build
 ### Automated Releases & Deployment (`release-it` + GitHub Actions)
 
 #### 1. Version Releases (`release-it`)
-Configured via `.release-it.json` with `@release-it/conventional-changelog`:
+Configured via `.release-it.ts` with `@release-it/conventional-changelog`:
 
 ```bash
 # Interactive release wizard (runs typecheck + build -> bumps version & CHANGELOG.md -> tags & pushes v*)
