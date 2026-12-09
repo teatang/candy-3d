@@ -1,7 +1,7 @@
 {
   "name": "candy-3d",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "description": "Candy 3D (糖果3D模型) - 基于 TresJS、Vue 3、TypeScript、Blender 与 gltf-transform 构建的实时交互 3D 网页展馆",
   "scripts": {

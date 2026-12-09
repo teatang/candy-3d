@@ -3,6 +3,13 @@
 Candy 3D 所有正式版本发布记录均由 release-it 自动维护。
 
 
+## [1.0.4](https://github.com/teatang/candy-3d/compare/v1.0.3...v1.0.4) (2026-12-09)
+
+### ✨ Features · 新特性
+
+* solar update ([50f9440](https://github.com/teatang/candy-3d/commit/50f944067b7b2a0bd5e638dfdcea2dc446cd808d))
+* update golden gate ([dfd9624](https://github.com/teatang/candy-3d/commit/dfd9624180cd4eba7d0591ad1ce19e4dfd3d4894))
+
 ## [1.0.3](https://github.com/teatang/candy-3d/compare/v1.0.2...v1.0.3) (2026-12-09)
 
 ## [1.0.2](https://github.com/teatang/candy-3d/compare/v1.0.1...v1.0.2) (2026-12-09)
