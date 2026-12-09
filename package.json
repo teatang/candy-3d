@@ -11,7 +11,12 @@
     "models:build": "node scripts/build-models.mjs",
     "models:optimize": "node scripts/optimize-models.mjs",
     "decoders:sync": "node scripts/sync-decoders.mjs",
-    "typecheck": "vue-tsc -b"
+    "typecheck": "vue-tsc -b",
+    "release": "release-it",
+    "release:patch": "release-it patch --ci",
+    "release:minor": "release-it minor --ci",
+    "release:major": "release-it major --ci",
+    "release:dry": "release-it --dry-run"
   },
   "dependencies": {
     "@tresjs/cientos": "^5.13.0",
@@ -33,6 +38,7 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "@release-it/conventional-changelog": "^12.0.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.14.0",
     "@types/three": "^0.187.0",
@@ -40,6 +46,7 @@
     "draco3dgltf": "^1.5.9",
     "ktx2-encoder": "^0.6.0",
     "pngjs": "^7.0.0",
+    "release-it": "^21.2.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.2.5",
     "typescript": "~5.8.2",

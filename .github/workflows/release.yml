@@ -1,0 +1,123 @@
+name: Release Candy 3D
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: '选择要自动递增的版本号类型 (SemVer Bump)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+jobs:
+  # 方式 A：本地运行 pnpm run release 推送 v* 标签后自动触发构建并发布 GitHub Release
+  release-from-tag:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Run TypeScript typecheck
+        run: pnpm run typecheck
+
+      - name: Build root bundle & archive
+        run: |
+          pnpm run build
+          (cd dist && zip -r "../candy-3d-${{ github.ref_name }}-dist.zip" .)
+
+      - name: Build GitHub Pages bundle & archive
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+        run: |
+          pnpm run build
+          (cd dist && zip -r "../candy-3d-${{ github.ref_name }}-gh-pages.zip" .)
+
+      - name: Create GitHub Release with artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            "candy-3d-${{ github.ref_name }}-dist.zip" \
+            "candy-3d-${{ github.ref_name }}-gh-pages.zip" \
+            --title "Candy 3D ${{ github.ref_name }}" \
+            --generate-notes
+
+  # 方式 B：在 GitHub Actions 界面手动触发一键发版（release-it 递增版本号 + 更新 CHANGELOG + 创建 GitHub Release）
+  release-from-dispatch:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Configure Git author for release commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Run release-it bump & push tag
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm exec release-it ${{ inputs.bump }} --ci
+
+      - name: Build archives & publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          pnpm run build
+          (cd dist && zip -r "../candy-3d-${TAG}-dist.zip" .)
+          VITE_BASE_PATH="/${REPO_NAME}/" pnpm run build
+          (cd dist && zip -r "../candy-3d-${TAG}-gh-pages.zip" .)
+          gh release create "${TAG}" \
+            "candy-3d-${TAG}-dist.zip" \
+            "candy-3d-${TAG}-gh-pages.zip" \
+            --title "Candy 3D ${TAG}" \
+            --generate-notes

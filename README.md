@@ -72,10 +72,33 @@ pnpm run build
 - **金门大桥**：`1-5` 切换全景/桥塔/桥面/海湾/城市机位 · `A/D` 或 `←/→` 左右环绕。
 - **太阳系**：`1-5` 切换受光面/晨昏线/极区/夜侧/细节机位 · `[` / `]` 或 `←/→` 切换上一颗/下一颗天体。
 
-### 部署到 GitHub Pages
+### 部署与版本发布（Release-it + GitHub Actions）
+
+#### 1. 自动化版本发布 (`release-it`)
+项目已集成 `release-it` 与 `@release-it/conventional-changelog`（配置文件：`.release-it.json`）：
+
+```bash
+# 交互式向导发布（自动运行 typecheck + build -> 更新版本号与 CHANGELOG.md -> 提交并推送 v* 标签）
+pnpm run release
+
+# 预演发布流程（不产生任何实际提交或推送）
+pnpm run release:dry
+
+# 快捷递增补丁 / 次要 / 主版本号并自动推送标签
+pnpm run release:patch
+pnpm run release:minor
+pnpm run release:major
+```
+
+当推送 `v*` 标签或直接在 GitHub Actions 界面手动触发 **Release Candy 3D**（`.github/workflows/release.yml`）时，将自动执行：
+1. 运行 TypeScript 校验并构建通用版及 GitHub Pages 子路径版静态产物；
+2. 自动生成 Release Notes 并发布带构建压缩包的 **GitHub Release**；
+3. 联动触发 **Deploy Candy 3D to GitHub Pages** 完成站点上线。
+
+#### 2. 部署到 GitHub Pages
 
 项目已内置 `.github/workflows/deploy-gh-pages.yml` 工作流：
-1. 将代码推送至仓库 `main` 分支；
+1. 将代码推送至仓库 `main` 分支（或发布新版本 Release）；
 2. 在 GitHub 仓库 `Settings -> Pages` 中将 Source 设为 **GitHub Actions**；
 3. 工作流会自动注入 `VITE_BASE_PATH="/<repo>/"` 构建静态站点，并生成 `dist/404.html` SPA 回退页面完成发布。
 
@@ -135,10 +158,33 @@ pnpm run build
 - **Golden Gate**: `1-5` switch camera presets · `A/D` or `←/→` orbit horizontally.
 - **Solar System**: `1-5` switch astronomy angles · `[` / `]` or `←/→` previous/next celestial body.
 
-### Deployment (GitHub Pages)
+### Automated Releases & Deployment (`release-it` + GitHub Actions)
+
+#### 1. Version Releases (`release-it`)
+Configured via `.release-it.json` with `@release-it/conventional-changelog`:
+
+```bash
+# Interactive release wizard (runs typecheck + build -> bumps version & CHANGELOG.md -> tags & pushes v*)
+pnpm run release
+
+# Dry-run release check (no commits or tags pushed)
+pnpm run release:dry
+
+# One-command SemVer bumps
+pnpm run release:patch
+pnpm run release:minor
+pnpm run release:major
+```
+
+Pushing any `v*` tag (or dispatching **Release Candy 3D** from GitHub Actions UI via `.github/workflows/release.yml`) automatically:
+1. Runs `typecheck` and builds both root and GitHub Pages archives;
+2. Creates a **GitHub Release** with auto-generated release notes and attached `.zip` build artifacts;
+3. Triggers **Deploy Candy 3D to GitHub Pages** when the release is published.
+
+#### 2. Deployment (GitHub Pages)
 
 The repository includes `.github/workflows/deploy-gh-pages.yml`:
-1. Push your code to the `main` branch;
+1. Push your code to the `main` branch (or publish a new GitHub Release);
 2. Set `Settings -> Pages -> Source` to **GitHub Actions** in your GitHub repository;
 3. The workflow automatically sets `VITE_BASE_PATH="/<repo>/"`, builds the static site, and generates `dist/404.html` for SPA routing.
 
