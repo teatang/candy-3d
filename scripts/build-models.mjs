@@ -13,6 +13,8 @@ const blenderScripts = [
   resolve(root, 'blender/build_candy_mascot.py'),
   resolve(root, 'blender/build_golden_gate_assets.py'),
   resolve(root, 'blender/build_solar_assets.py'),
+  resolve(root, 'blender/build_lujiazui_assets.py'),
+  resolve(root, 'blender/build_huajiang_assets.py'),
 ]
 
 for (const script of blenderScripts) {

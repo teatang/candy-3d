@@ -1,7 +1,19 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Compass, Eye, EyeOff, Globe, Home, Languages, Menu, Sparkles, X } from 'lucide-vue-next'
+import {
+  Building2,
+  Compass,
+  Eye,
+  EyeOff,
+  Globe,
+  Home,
+  Languages,
+  Menu,
+  Mountain,
+  Sparkles,
+  X,
+} from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
 import { useLocaleStore } from '@/stores/locale'
 import Button from '@/components/ui/Button.vue'
@@ -16,11 +28,24 @@ const route = useRoute()
 const appStore = useAppStore()
 const localeStore = useLocaleStore()
 
-const isScenePage = computed(() => route.name === 'golden-gate' || route.name === 'solar-system')
+const isScenePage = computed(
+  () =>
+    route.name === 'golden-gate' ||
+    route.name === 'solar-system' ||
+    route.name === 'lujiazui' ||
+    route.name === 'huajiang-bridge',
+)
 
 const navLinks = computed(() => [
   { name: 'home', label: localeStore.t.nav.home, to: '/', icon: Home },
   { name: 'solar-system', label: localeStore.t.nav.solarSystem, to: '/solar-system', icon: Globe },
+  { name: 'lujiazui', label: localeStore.t.nav.lujiazui, to: '/lujiazui', icon: Building2 },
+  {
+    name: 'huajiang-bridge',
+    label: localeStore.t.nav.huajiang,
+    to: '/huajiang-bridge',
+    icon: Mountain,
+  },
   { name: 'golden-gate', label: localeStore.t.nav.goldenGate, to: '/golden-gate', icon: Compass },
 ])
 
@@ -34,6 +59,10 @@ watch(
       document.title = titles.goldenGate
     } else if (route.name === 'solar-system') {
       document.title = titles.solarSystem
+    } else if (route.name === 'lujiazui') {
+      document.title = titles.lujiazui
+    } else if (route.name === 'huajiang-bridge') {
+      document.title = titles.huajiang
     } else {
       document.title = titles.home
     }

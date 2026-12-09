@@ -15,16 +15,28 @@ const router = createRouter({
       meta: { title: 'Candy 3D · 糖果3D模型实时交互展馆' },
     },
     {
-      path: '/golden-gate',
-      name: 'golden-gate',
-      component: () => import('@/views/GoldenGateView.vue'),
-      meta: { title: '金门大桥实时 3D 探索 · Candy 3D' },
-    },
-    {
       path: '/solar-system',
       name: 'solar-system',
       component: () => import('@/views/SolarSystemView.vue'),
       meta: { title: '交互太阳系 3D 模型 · Candy 3D' },
+    },
+    {
+      path: '/lujiazui',
+      name: 'lujiazui',
+      component: () => import('@/views/LujiazuiView.vue'),
+      meta: { title: '上海陆家嘴建筑群 3D 探索 · Candy 3D' },
+    },
+    {
+      path: '/huajiang-bridge',
+      name: 'huajiang-bridge',
+      component: () => import('@/views/HuajiangView.vue'),
+      meta: { title: '花江峡谷大桥 3D 探索 · Candy 3D' },
+    },
+    {
+      path: '/golden-gate',
+      name: 'golden-gate',
+      component: () => import('@/views/GoldenGateView.vue'),
+      meta: { title: '金门大桥实时 3D 探索 · Candy 3D' },
     },
     {
       path: '/:pathMatch(.*)*',

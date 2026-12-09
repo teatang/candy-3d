@@ -58,6 +58,76 @@ export const SCENE_SHOWCASE_ITEMS: SceneShowcaseItem[] = [
     },
   },
   {
+    id: 'lujiazui',
+    route: '/lujiazui',
+    status: 'live',
+    accentFrom: '#38bdf8',
+    accentTo: '#ec4899',
+    content: {
+      zh: {
+        title: '上海陆家嘴建筑群 · Lujiazui',
+        subtitle: '浦江天际线与超高层地标群',
+        tag: '都市地标 × 浦江光影',
+        description:
+          '横跨黄浦江两岸，近观东方明珠、上海中心（632m）、环球金融中心与金茂大厦组成的天际线奇观，欣赏江面霓虹游船往来与全城璀璨灯光秀。',
+        highlights: [
+          '精细还原陆家嘴“三件套”、东方明珠多球体与明珠环高架天桥',
+          '自由切换晨曦、晴昼、蓝调与霓虹夜色，远景轮廓依然清晰锐利',
+          '内置外滩远眺、三件套仰望、浦江游船等 5 大摄影机位预设',
+        ],
+        experienceTags: ['昼夜灯光秀', '超高层地标群', '浦江游船倒影'],
+      },
+      en: {
+        title: 'Shanghai Lujiazui Skyline',
+        subtitle: 'Pudong Supertall Financial District',
+        tag: 'Urban Skyline × River Lights',
+        description:
+          'Gaze across the Huangpu River toward the Oriental Pearl Tower, Shanghai Tower (632m), SWFC, and Jin Mao Tower, complete with river cruise boats, Bund heritage silhouettes, and a vivid night light show.',
+        highlights: [
+          'Faithful Lujiazui supertall trio, Oriental Pearl spheres, and Mingzhu Ring',
+          'Switch seamlessly across Dawn, Noon, Blue Hour, and Night Light Show',
+          '5 curated viewpoints plus smooth distance zoom with sharp far-view legibility',
+        ],
+        experienceTags: ['Night Light Show', 'Supertall Trio', 'River Cruises'],
+      },
+    },
+  },
+  {
+    id: 'huajiang-bridge',
+    route: '/huajiang-bridge',
+    status: 'live',
+    accentFrom: '#10b981',
+    accentTo: '#0ea5e9',
+    content: {
+      zh: {
+        title: '花江峡谷大桥 · Huajiang Canyon',
+        subtitle: '625 米云海高空钢桁梁悬索桥',
+        tag: '大国重器 × 喀斯特深谷',
+        description:
+          '飞跃贵州北盘江“地球裂缝”，从云海涌动的深谷仰望 1420 米主跨悬索桥、207 米外挂玻璃观光电梯、山字云渡塔顶及两岸山体隧道锚碇。',
+        highlights: [
+          '还原 625m 垂直高差、上下风翼稳定板、下层观光廊道与玻璃观光电梯',
+          '支持调节昼夜光照、峡谷流动云海浓度、高速车流与夜间塔身泛光',
+          '5 大沉浸机位穿行云端与谷底，远景依然看清主缆吊索与桁架结构',
+        ],
+        experienceTags: ['625m 云海高差', '玻璃观光电梯', '峡谷车流云雾'],
+      },
+      en: {
+        title: 'Huajiang Grand Canyon Bridge',
+        subtitle: '625m-High Karst Gorge Suspension Bridge',
+        tag: 'Engineering Marvel × Cloud Sea',
+        description:
+          'Cross Guizhou’s dramatic Beipanjiang gorge 625 meters above the emerald river. Inspect the 1,420m steel truss span, 207m exterior glass elevator, Cloud Café tower crest, and cliff tunnel anchorages.',
+        highlights: [
+          'Includes wind-stabilizing wing plates, lower skywalk gallery & glass lift',
+          'Control time of day, canyon cloud sea, expressway traffic & night floodlights',
+          '5 cinematic angles with crisp far-view cable, suspender & truss clarity',
+        ],
+        experienceTags: ['625m Cloud Sea', 'Glass Sky Lift', 'Karst Canyon'],
+      },
+    },
+  },
+  {
     id: 'golden-gate',
     route: '/golden-gate',
     status: 'live',
