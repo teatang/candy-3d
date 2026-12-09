@@ -110,7 +110,7 @@ pnpm run release:major
 项目已内置 `.github/workflows/deploy-gh-pages.yml` 工作流：
 1. 将代码推送至仓库 `main` 分支（或发布新版本 Release）；
 2. 在 GitHub 仓库 `Settings -> Pages` 中将 Source 设为 **GitHub Actions**；
-3. 工作流会自动注入 `VITE_BASE_PATH="/<repo>/"` 构建静态站点，并生成 `dist/404.html` SPA 回退页面完成发布。
+3. 工作流会通过 `actions/configure-pages` 自动识别是否绑定了自定义域名（`CNAME` 或根域名自动注入 `VITE_BASE_PATH="/"`，默认项目页自动注入 `VITE_BASE_PATH="/<repo>/"`），构建静态站点并生成 `dist/404.html` SPA 回退页面完成发布。
 
 ---
 
@@ -204,7 +204,7 @@ Pushing any `v*` tag (or dispatching **Release Candy 3D** from GitHub Actions UI
 The repository includes `.github/workflows/deploy-gh-pages.yml`:
 1. Push your code to the `main` branch (or publish a new GitHub Release);
 2. Set `Settings -> Pages -> Source` to **GitHub Actions** in your GitHub repository;
-3. The workflow automatically sets `VITE_BASE_PATH="/<repo>/"`, builds the static site, and generates `dist/404.html` for SPA routing.
+3. The workflow automatically detects custom domains (`CNAME`) via `actions/configure-pages` (using `VITE_BASE_PATH="/"` for custom domains or root sites, and `"/<repo>/"` for standard project subpaths), builds the static site, and generates `dist/404.html` for SPA routing.
 
 ---
 
