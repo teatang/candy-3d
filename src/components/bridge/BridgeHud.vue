@@ -1,0 +1,235 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import {
+  Camera,
+  Car,
+  CloudFog,
+  Compass,
+  Pause,
+  Play,
+  RotateCcw,
+  SunMedium,
+  ZoomIn,
+} from 'lucide-vue-next'
+import { useAppStore } from '@/stores/app'
+import { useBridgeStore } from '@/stores/bridge'
+import { BRIDGE_CAMERA_PRESETS, BRIDGE_TIME_PRESETS } from '@/data/bridgePresets'
+import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
+import Card from '@/components/ui/Card.vue'
+import Separator from '@/components/ui/Separator.vue'
+import Slider from '@/components/ui/Slider.vue'
+
+/**
+ * 金门大桥实时控制 HUD 面板
+ * - 支持昼夜时间滑块与预设（晨曦/晴昼/日落/夜色）
+ * - 支持海雾浓度、车流密度调节与播放暂停
+ * - 支持 5 大机位快速切换及镜头距离无级调节
+ * - 自适应手机窄屏折叠与桌面侧边悬浮面板
+ */
+const emit = defineEmits<{
+  selectPreset: [id: string]
+  changeDistance: [distance: number]
+}>()
+
+const appStore = useAppStore()
+const bridgeStore = useBridgeStore()
+
+const formattedTime = computed(() => {
+  const h = Math.floor(bridgeStore.timeOfDay) % 24
+  const m = Math.round((bridgeStore.timeOfDay - Math.floor(bridgeStore.timeOfDay)) * 60) % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+})
+</script>
+
+<template>
+  <!-- 顶部左下角简洁标题胶囊（仅大屏展示，避免平板窄屏与右侧控制台重叠） -->
+  <div
+    class="pointer-events-none fixed left-5 top-24 z-30 hidden lg:block"
+  >
+    <div
+      class="inline-flex items-center gap-2.5 rounded-2xl border border-white/12 bg-zinc-950/65 px-4 py-2 backdrop-blur-xl shadow-xl"
+    >
+      <Compass class="h-4 w-4 text-orange-400" />
+      <div>
+        <h1 class="text-sm font-bold text-white leading-none">金门大桥 · Golden Gate Bridge</h1>
+        <p class="mt-1 text-[11px] text-zinc-400">
+          主跨 1280m · Art Deco 桥塔 · 旧金山海湾实时生态
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 可折叠主控制面板 -->
+  <transition
+    enter-active-class="transition duration-250 ease-out"
+    enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:translate-x-4"
+    enter-to-class="opacity-100 translate-y-0 sm:translate-x-0"
+    leave-active-class="transition duration-200 ease-in"
+    leave-from-class="opacity-100 translate-y-0 sm:translate-x-0"
+    leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:translate-x-4"
+  >
+    <Card
+      v-if="appStore.hudVisible"
+      class="fixed bottom-3 left-3 right-3 z-30 max-h-[38vh] overflow-y-auto p-3.5 sm:p-4 sm:bottom-5 sm:left-auto sm:right-5 sm:top-24 sm:max-h-[calc(100vh-7.5rem)] sm:w-[330px]"
+    >
+      <div class="space-y-4">
+        <!-- 面板头部 -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <Badge variant="amber">实时环境控制台</Badge>
+          </div>
+          <div class="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              class="h-7 px-2 text-xs"
+              :title="bridgeStore.isPaused ? '继续车流与船只 (Space)' : '暂停动态 (Space)'"
+              @click="bridgeStore.isPaused = !bridgeStore.isPaused"
+            >
+              <component :is="bridgeStore.isPaused ? Play : Pause" class="h-3.5 w-3.5" />
+              {{ bridgeStore.isPaused ? '继续' : '暂停' }}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              class="h-7 px-2 text-xs"
+              title="重置默认全景 (R)"
+              @click="emit('selectPreset', 'panorama')"
+            >
+              <RotateCcw class="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+
+        <!-- 机位切换 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+              <Camera class="h-3.5 w-3.5 text-pink-400" />
+              机位预设
+            </span>
+            <span class="text-[11px] text-zinc-400">
+              {{ bridgeStore.currentPreset?.label ?? '自由探索中' }}
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-2">
+            <button
+              v-for="preset in BRIDGE_CAMERA_PRESETS"
+              :key="preset.id"
+              type="button"
+              class="flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left text-xs transition-all cursor-pointer"
+              :class="
+                bridgeStore.activePresetId === preset.id
+                  ? 'border-orange-400/60 bg-orange-500/20 text-white shadow-sm'
+                  : 'border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10'
+              "
+              @click="emit('selectPreset', preset.id)"
+            >
+              <span class="truncate font-medium">{{ preset.label }}</span>
+              <kbd class="hidden rounded bg-black/40 px-1 text-[10px] text-zinc-400 sm:inline">
+                {{ preset.shortcut }}
+              </kbd>
+            </button>
+          </div>
+        </div>
+
+        <Separator />
+
+        <!-- 镜头距离滑块 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+              <ZoomIn class="h-3.5 w-3.5 text-sky-400" />
+              镜头距离
+            </span>
+            <span class="font-mono text-sky-300">{{ bridgeStore.cameraDistance }} m</span>
+          </div>
+          <Slider
+            :model-value="bridgeStore.cameraDistance"
+            :min="50"
+            :max="3400"
+            :step="20"
+            aria-label="镜头距离"
+            @update:model-value="(v) => emit('changeDistance', v)"
+          />
+        </div>
+
+        <!-- 昼夜时间控制 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+              <SunMedium class="h-3.5 w-3.5 text-amber-400" />
+              昼夜时间
+            </span>
+            <span class="font-mono text-amber-300">{{ formattedTime }}</span>
+          </div>
+          <Slider
+            v-model="bridgeStore.timeOfDay"
+            :min="0"
+            :max="24"
+            :step="0.1"
+            aria-label="昼夜时间"
+          />
+          <div class="grid grid-cols-4 gap-1.5">
+            <button
+              v-for="tp in BRIDGE_TIME_PRESETS"
+              :key="tp.id"
+              type="button"
+              class="rounded-lg border border-white/10 bg-white/5 py-1 text-[11px] text-zinc-300 transition hover:bg-white/12 cursor-pointer"
+              :class="
+                Math.abs(bridgeStore.timeOfDay - tp.hour) < 0.8
+                  ? 'border-amber-400/50 bg-amber-500/20 text-amber-100'
+                  : ''
+              "
+              @click="bridgeStore.timeOfDay = tp.hour"
+            >
+              {{ tp.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- 海雾浓度控制 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+              <CloudFog class="h-3.5 w-3.5 text-slate-300" />
+              旧金山海雾 (Karl)
+            </span>
+            <span class="font-mono text-zinc-300">{{ bridgeStore.fogDensity }}%</span>
+          </div>
+          <Slider
+            v-model="bridgeStore.fogDensity"
+            :min="0"
+            :max="100"
+            :step="1"
+            aria-label="海雾浓度"
+          />
+        </div>
+
+        <!-- 桥面车流控制 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+              <Car class="h-3.5 w-3.5 text-emerald-400" />
+              桥面车流密度
+            </span>
+            <span class="font-mono text-emerald-300">{{ bridgeStore.trafficDensity }}%</span>
+          </div>
+          <Slider
+            v-model="bridgeStore.trafficDensity"
+            :min="0"
+            :max="100"
+            :step="2"
+            aria-label="车流密度"
+          />
+        </div>
+
+        <div class="rounded-xl bg-white/5 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
+          操作提示：拖拽旋转、滚轮/双指缩放；按键 <kbd class="text-zinc-200">1-5</kbd> 切换机位、
+          <kbd class="text-zinc-200">Space</kbd> 暂停、<kbd class="text-zinc-200">H</kbd> 隐藏面板。
+        </div>
+      </div>
+    </Card>
+  </transition>
+</template>

@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/**
+ * Candy 3D 全局设计令牌（基于 shadcn-vue Tailwind v4 规范）
+ * 以深邃星空黑与高透糖果玻璃态为基底，搭配霓虹粉紫与冰蓝渐变高光
+ */
+:root {
+  --background: oklch(0.11 0.02 275);
+  --foreground: oklch(0.97 0.01 260);
+  --card: oklch(0.15 0.025 275);
+  --card-foreground: oklch(0.97 0.01 260);
+  --popover: oklch(0.14 0.025 275);
+  --popover-foreground: oklch(0.97 0.01 260);
+  --primary: oklch(0.72 0.21 340);
+  --primary-foreground: oklch(0.99 0.005 0);
+  --secondary: oklch(0.22 0.03 275);
+  --secondary-foreground: oklch(0.94 0.01 260);
+  --muted: oklch(0.20 0.025 275);
+  --muted-foreground: oklch(0.70 0.03 270);
+  --accent: oklch(0.25 0.05 280);
+  --accent-foreground: oklch(0.98 0.01 260);
+  --destructive: oklch(0.62 0.22 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.98 0.01 260 / 0.12);
+  --input: oklch(0.98 0.01 260 / 0.14);
+  --ring: oklch(0.72 0.21 340);
+  --radius: 0.875rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  overscroll-behavior: none;
+}
+
+/* 糖果渐变文字与玻璃拟态辅助类 */
+.candy-text-gradient {
+  background: linear-gradient(120deg, #ff70b8 0%, #c084fc 45%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.candy-glass {
+  background: linear-gradient(145deg, rgba(20, 18, 36, 0.78), rgba(11, 11, 22, 0.84));
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 自定义细腻滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}

@@ -1,0 +1,45 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import HomeView from '@/views/HomeView.vue'
+
+/**
+ * Candy 3D 路由表
+ * 使用 import.meta.env.BASE_URL 适配 Cloudflare Workers 根路径与 GitHub Pages 子路径
+ */
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: HomeView,
+      meta: { title: 'Candy 3D · 糖果3D模型实时交互展馆' },
+    },
+    {
+      path: '/golden-gate',
+      name: 'golden-gate',
+      component: () => import('@/views/GoldenGateView.vue'),
+      meta: { title: '金门大桥实时 3D 探索 · Candy 3D' },
+    },
+    {
+      path: '/solar-system',
+      name: 'solar-system',
+      component: () => import('@/views/SolarSystemView.vue'),
+      meta: { title: '交互太阳系 3D 模型 · Candy 3D' },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/',
+    },
+  ],
+  scrollBehavior() {
+    return { top: 0 }
+  },
+})
+
+router.afterEach((to) => {
+  if (typeof document !== 'undefined' && to.meta?.title) {
+    document.title = String(to.meta.title)
+  }
+})
+
+export default router
