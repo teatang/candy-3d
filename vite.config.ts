@@ -8,7 +8,7 @@ import { templateCompilerOptions } from '@tresjs/core'
  * Vite 构建配置
  * - 注入 TresJS 模板编译器选项，使 <TresMesh>、<TresGroup> 等 3D 标签被正确识别
  * - 集成 Tailwind CSS v4 Vite 插件
- * - 通过 VITE_BASE_PATH 环境变量同时兼容 Cloudflare Workers (/) 与 GitHub Pages (/<repo>/)
+ * - 通过 VITE_BASE_PATH 环境变量兼容本地开发 (/) 与 GitHub Pages 子路径 (/<repo>/)
  */
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',

@@ -66,6 +66,11 @@ const catalogTree = computed(() => {
           <span class="flex items-center gap-2 font-medium">
             <Sun v-if="group.body.category === 'star'" class="h-3.5 w-3.5 text-amber-400" />
             <span
+              v-else-if="group.body.category === 'dwarf'"
+              class="h-2.5 w-2.5 rotate-45 rounded-[2px] border border-white/40 shadow-sm"
+              :style="{ backgroundColor: group.body.color }"
+            />
+            <span
               v-else
               class="h-2.5 w-2.5 rounded-full shadow-sm"
               :style="{ backgroundColor: group.body.color }"

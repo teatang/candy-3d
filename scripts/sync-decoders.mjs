@@ -1,6 +1,6 @@
 /**
  * 将 Three.js 自带的 Draco 与 Basis/KTX2 解码器同步到 public/ 目录，
- * 确保部署到 Cloudflare Workers 或 GitHub Pages 后可以完全离线/自托管解码，
+ * 确保部署到 GitHub Pages 后可以完全离线/自托管解码，
  * 避免依赖第三方 CDN 引起的网络不稳定。
  */
 import { cpSync, existsSync, mkdirSync } from 'node:fs'

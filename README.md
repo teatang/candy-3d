@@ -27,9 +27,9 @@
    - 固定世界空间 `2048×2048` 阴影视锥与波峰上方 `polygonOffset` 浪花着色器，切换机位时阴影与浪花零闪烁，远景依然清晰可见桥体结构。
    - 支持昼夜时间连续滑块与预设（晨曦/晴昼/日落/夜色）、海雾浓度、车流密度、5 大机位切换及镜头距离无级调节。
 3. **交互太阳系 3D 模型 (`/solar-system`)**
-   - 包含太阳、八大行星及 12 颗代表性卫星（共 20 颗天体），呈现自转、公转、真实轴倾角（如金星逆向自转、天王星 `97.77°` 躺倒自转、海卫一逆行轨道）。
-   - 地球具备昼夜双贴图着色器（日照海洋高光、晨昏线橙红瑞利散射、夜侧城市灯火）、独立旋转气旋云层与蔚蓝大气边缘光晕；土星拥有含卡西尼环缝的多层透光环与本体投影；月球具备环形山凹凸细节。
-   - 支持点击天体、点击 3D 投影标签、分级目录选择、上一颗/下一颗切换，镜头平滑跟拍且支持随时拖动自由接管；提供 **受光面、晨昏线、极区、夜侧、细节机位** 5 大视角，以及暂停、倍速、自转/公转/轨道线/标签开关与百科信息面板（含 NASA/JPL 资料来源与展示比例说明）。
+   - 包含太阳、八大行星、位于火木之间的**谷神星与 2,100 颗 3D 岩石主小行星带**，以及 12 颗代表性卫星（共 21 颗可聚焦天体），呈现自转、公转、真实轴倾角（如金星逆向自转、天王星 `97.77°` 躺倒自转、海卫一逆行轨道）。
+   - 2K 级高精细贴图与凹凸法线立体质感：地球具备有机沿海城市灯火与路网脉络、山脊法线凹凸阴影、独立旋转气旋云层与蔚蓝瑞利大气光晕；行星普遍配备定制大气边缘散射外壳；土星拥有 2048px 精度多层透光环与本体投影；月球、水星、火星、谷神星具备撞击坑凹凸起伏，火卫一/二采用不规则岩石雕刻轮廓。
+   - 支持点击天体、点击 3D 投影标签、分级目录选择、上一颗/下一颗切换，镜头平滑跟拍且支持随时拖动自由接管；提供 **受光面、晨昏线、极区、夜侧、细节机位** 5 大视角，以及暂停、倍速、自转/公转/轨道线/标签/小行星带开关与百科信息面板（含 NASA/JPL 资料来源与展示比例说明）。
 
 ### 技术栈
 
@@ -61,9 +61,9 @@ pnpm run build
 ```
 
 模型压缩产物体积：
-- `public/models/candy-mascot.glb`：`619.7 KB -> 81.7 KB`（缩减 `86.8%`）
-- `public/models/golden-gate-kit.glb`：`395.7 KB -> 98.6 KB`（缩减 `75.1%`）
-- `public/models/solar-kit.glb`：`1391.0 KB -> 300.0 KB`（缩减 `78.4%`，含 13 张 KTX2 行星/云层/行星环贴图）
+- `public/models/candy-mascot.glb`：`619.7 KB -> 84 KB`
+- `public/models/golden-gate-kit.glb`：`395.7 KB -> 99 KB`
+- `public/models/solar-kit.glb`：`9069.1 KB -> 1742.8 KB`（缩减 `80.8%`，含 19 张高精 KTX2 行星/凹凸/云层/行星环贴图与 3 种 Blender 雕刻岩石小行星原型）
 
 ### 快捷键与操作指南
 
@@ -72,10 +72,12 @@ pnpm run build
 - **金门大桥**：`1-5` 切换全景/桥塔/桥面/海湾/城市机位 · `A/D` 或 `←/→` 左右环绕。
 - **太阳系**：`1-5` 切换受光面/晨昏线/极区/夜侧/细节机位 · `[` / `]` 或 `←/→` 切换上一颗/下一颗天体。
 
-### 部署（Cloudflare Workers & GitHub Pages）
+### 部署到 GitHub Pages
 
-- **Cloudflare Workers**：根目录已配置 `wrangler.jsonc`（启用 SPA 回退），构建后执行 `npx wrangler deploy`。
-- **GitHub Pages**：已内置 `.github/workflows/deploy-gh-pages.yml`，推送至 `main` 分支后自动注入 `VITE_BASE_PATH="/<repo>/"` 构建并生成 `dist/404.html` 完成发布。
+项目已内置 `.github/workflows/deploy-gh-pages.yml` 工作流：
+1. 将代码推送至仓库 `main` 分支；
+2. 在 GitHub 仓库 `Settings -> Pages` 中将 Source 设为 **GitHub Actions**；
+3. 工作流会自动注入 `VITE_BASE_PATH="/<repo>/"` 构建静态站点，并生成 `dist/404.html` SPA 回退页面完成发布。
 
 ---
 
@@ -93,9 +95,9 @@ pnpm run build
    - Engineered with a stationary world-space shadow frustum and wave-crest-elevated `polygonOffset` wake shaders so **shadows and wakes never flicker** when switching between viewpoints, while keeping the bridge silhouette crisp from afar.
    - Interactive controls for time of day (`0–24h` + Dawn/Noon/Sunset/Night presets), coastal fog (Karl the Fog), traffic density, camera distance, and 5 scenic presets.
 3. **Interactive 3D Solar System (`/solar-system`)**
-   - Includes the Sun, all 8 planets, and 12 representative moons (20 celestial bodies total), displaying spin direction, orbital revolution, true axial tilts (e.g., Venus retrograde, Uranus `97.77°` sideways tilt, Triton retrograde orbit).
-   - Custom shaders for Earth’s day/night city lights, Rayleigh twilight rim, and moving cloud layer; Saturn’s multi-band rings (C, B, Cassini Division, A) with planet shadow projection; and Moon crater relief.
-   - Supports clicking 3D bodies or projected labels, hierarchical catalog selection, Prev/Next body switching, smooth GSAP relative-offset camera tracking with instant drag takeover, 5 astronomy angles (**Dayside, Terminator, Polar, Nightside, Detail**), simulation toggles (Pause, Speed, Spin, Orbit, Paths, Labels), and a detailed info panel with NASA/JPL sources and display-scale adjustment notes.
+   - Includes the Sun, all 8 planets, **Ceres and a 2,100-asteroid 3D Main Asteroid Belt** orbiting between Mars and Jupiter, plus 12 representative moons (21 focusable bodies total), displaying spin direction, orbital revolution, true axial tilts (e.g., Venus retrograde, Uranus `97.77°` sideways tilt, Triton retrograde orbit).
+   - High-resolution up-to-2K planetary textures, bump/normal relief, atmospheric Fresnel rim shells across major worlds, sculpted rocky silhouettes for Phobos/Deimos & asteroids, organic metropolitan night lights on Earth, Saturn’s 2048px multi-band rings (C, B, Cassini Division, A) with planet shadow projection, and detailed lunar crater relief.
+   - Supports clicking 3D bodies or projected labels, hierarchical catalog selection, Prev/Next body switching, smooth GSAP relative-offset camera tracking with instant drag takeover, 5 astronomy angles (**Dayside, Terminator, Polar, Nightside, Detail**), simulation toggles (Pause, Speed, Spin, Orbit, Paths, Labels, Asteroid Belt), and a detailed info panel with NASA/JPL sources and display-scale adjustment notes.
 
 ### Tech Stack
 
@@ -133,10 +135,12 @@ pnpm run build
 - **Golden Gate**: `1-5` switch camera presets · `A/D` or `←/→` orbit horizontally.
 - **Solar System**: `1-5` switch astronomy angles · `[` / `]` or `←/→` previous/next celestial body.
 
-### Deployment (Cloudflare Workers & GitHub Pages)
+### Deployment (GitHub Pages)
 
-- **Cloudflare Workers**: Configured via `wrangler.jsonc` with `single-page-application` routing. Run `pnpm run build && npx wrangler deploy`.
-- **GitHub Pages**: Configured via `.github/workflows/deploy-gh-pages.yml`, automatically setting `VITE_BASE_PATH="/<repo>/"` and copying `dist/404.html` on push to `main`.
+The repository includes `.github/workflows/deploy-gh-pages.yml`:
+1. Push your code to the `main` branch;
+2. Set `Settings -> Pages -> Source` to **GitHub Actions** in your GitHub repository;
+3. The workflow automatically sets `VITE_BASE_PATH="/<repo>/"`, builds the static site, and generates `dist/404.html` for SPA routing.
 
 ---
 

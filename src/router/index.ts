@@ -3,7 +3,7 @@ import HomeView from '@/views/HomeView.vue'
 
 /**
  * Candy 3D 路由表
- * 使用 import.meta.env.BASE_URL 适配 Cloudflare Workers 根路径与 GitHub Pages 子路径
+ * 使用 import.meta.env.BASE_URL 适配本地根路径与 GitHub Pages 子路径部署
  */
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

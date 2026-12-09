@@ -6,7 +6,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 
 /**
  * 全局 3D 模型加载器封装（Draco 几何解压 + KTX2/BasisU 纹理转码）
- * - 自动适配 Vite BASE_URL（同时兼容 Cloudflare Workers "/" 与 GitHub Pages "/<repo>/"）
+ * - 自动适配 Vite BASE_URL（同时兼容本地根路径 "/" 与 GitHub Pages 子路径 "/<repo>/"）
  * - 复用 DRACOLoader / KTX2Loader 单例，避免重复初始化 WASM 解码器
  */
 

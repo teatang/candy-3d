@@ -67,7 +67,7 @@ for (const file of files) {
     prune(),
     ktx2({
       isUASTC: false,
-      qualityLevel: 180,
+      qualityLevel: 230,
       generateMipmap: true,
       enableDebug: false,
       imageDecoder: decodeImageToRGBA,

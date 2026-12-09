@@ -114,9 +114,11 @@ export const MESSAGES = {
       revolutionToggle: '公转',
       orbitsToggle: '轨道线',
       labelsToggle: '标签',
+      asteroidBeltToggle: '小行星带',
       categories: {
         star: '恒星 · G2V 黄矮星',
         planet: '大行星',
+        dwarf: '矮行星 · 主小行星带',
         moon: '天然卫星',
       },
       statsTitle: '核心天文数据',
@@ -245,9 +247,11 @@ export const MESSAGES = {
       revolutionToggle: 'Orbit',
       orbitsToggle: 'Paths',
       labelsToggle: 'Labels',
+      asteroidBeltToggle: 'Belt',
       categories: {
         star: 'Star · G2V Yellow Dwarf',
         planet: 'Major Planet',
+        dwarf: 'Dwarf Planet · Asteroid Belt',
         moon: 'Natural Satellite',
       },
       statsTitle: 'Astronomical Facts',

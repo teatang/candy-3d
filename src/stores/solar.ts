@@ -23,6 +23,8 @@ export const useSolarStore = defineStore('solar', () => {
   const showOrbits = ref(true)
   /** 3D 投影标签开关 */
   const showLabels = ref(true)
+  /** 火星-木星主小行星带开关 */
+  const showAsteroidBelt = ref(true)
   /** 左侧目录抽屉开关（窄屏默认收起避免遮挡） */
   const catalogOpen = ref(true)
   /** 右侧百科信息面板开关 */
@@ -76,6 +78,7 @@ export const useSolarStore = defineStore('solar', () => {
     showRevolution,
     showOrbits,
     showLabels,
+    showAsteroidBelt,
     catalogOpen,
     infoOpen,
     flyTriggerNonce,

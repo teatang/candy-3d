@@ -1,4 +1,4 @@
-export type CelestialCategory = 'star' | 'planet' | 'moon'
+export type CelestialCategory = 'star' | 'planet' | 'dwarf' | 'moon'
 
 export type SolarViewMode = 'dayside' | 'terminator' | 'polar' | 'nightside' | 'detail'
 
@@ -461,6 +461,52 @@ export const CELESTIAL_BODIES: CelestialBodyData[] = [
     observationFocus: ['与内侧火卫一形成速度反差的外层小卫星轨道'],
     observationFocusEn: ['Outer Martian moon contrasting with speedy inner Phobos'],
     sources: ['NASA Mars Moons Fact Sheet'],
+  },
+  {
+    id: 'ceres',
+    name: '谷神星 (主小行星带)',
+    enName: 'Ceres (Asteroid Belt)',
+    category: 'dwarf',
+    textureKey: 'Ceres',
+    color: '#9ca3af',
+    displayRadius: 1.05,
+    orbitRadius: 75,
+    orbitInclinationDeg: 10.59,
+    initialAngle: 1.4,
+    orbitSpeed: 0.125,
+    rotationSpeed: 0.92,
+    axialTiltDeg: 4.0,
+    stats: {
+      diameter: '939.4 km（小行星带最大天体）',
+      distance: '2.768 AU（4.14 亿 km · 火木之间）',
+      orbitalPeriod: '4.60 地球年',
+      rotationPeriod: '9 小时 4 分',
+      axialTilt: '4.0°',
+      temperature: '平均 -105°C',
+      moonsCount: '置身 2,100+ 颗环绕主带小行星之中',
+    },
+    statsEn: {
+      diameter: '939.4 km (largest in Main Belt)',
+      distance: '2.768 AU (414M km · Mars–Jupiter)',
+      orbitalPeriod: '4.60 Earth years',
+      rotationPeriod: '9h 04m',
+      axialTilt: '4.0°',
+      temperature: 'Mean -105°C',
+      moonsCount: 'Surrounded by 2,100+ Main Belt asteroids',
+    },
+    description:
+      '位于火星与木星轨道之间“主小行星带”内唯一的矮行星，占小行星带总质量的约三分之一。其暗碳质地表遍布撞击坑，奥卡托环形山中央闪烁着著名的碳酸钠盐矿亮斑。',
+    descriptionEn:
+      'The only dwarf planet inside the Main Asteroid Belt between Mars and Jupiter, holding roughly one-third of the belt’s total mass. Its cratered crust features the famous Occator bright carbonate deposits.',
+    observationFocus: [
+      '聚焦谷神星即可近距离置身火星与木星之间的「主小行星带」，观看上千颗不规则岩石小行星自转翻滚掠过',
+      '使用「细节机位」寻找谷神星地表标志性的奥卡托亮斑与密集撞击坑',
+    ],
+    observationFocusEn: [
+      'Focusing on Ceres places the camera right inside the Mars–Jupiter Main Asteroid Belt among thousands of tumbling rocky asteroids',
+      'Spot the bright Occator crater salt deposits and heavily cratered surface in Detail view',
+    ],
+    sources: ['NASA Dawn Mission · Ceres', 'MPC Main Asteroid Belt Catalog'],
   },
   {
     id: 'jupiter',

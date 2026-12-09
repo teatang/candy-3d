@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
   RefreshCw,
+  Sparkles,
   Tag,
 } from 'lucide-vue-next'
 import { SOLAR_VIEW_MODES } from '@/data/solarSystemData'
@@ -106,6 +107,11 @@ const localeStore = useLocaleStore()
           <Tag class="h-3.5 w-3.5 text-pink-300" />
           <span>{{ localeStore.t.solar.labelsToggle }}</span>
           <Switch v-model="solarStore.showLabels" :aria-label="localeStore.t.solar.labelsToggle" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+          <Sparkles class="h-3.5 w-3.5 text-stone-300" />
+          <span>{{ localeStore.t.solar.asteroidBeltToggle }}</span>
+          <Switch v-model="solarStore.showAsteroidBelt" :aria-label="localeStore.t.solar.asteroidBeltToggle" />
         </label>
       </div>
     </div>

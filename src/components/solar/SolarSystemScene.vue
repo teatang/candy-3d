@@ -47,9 +47,34 @@ interface BodyRuntime {
   worldPos: THREE.Vector3
 }
 
+/** 火星与木星之间主小行星带单颗小行星轨道与自转状态 */
+interface AsteroidInstanceState {
+  meshIndex: number
+  instanceIndex: number
+  radius: number
+  angle: number
+  yOffset: number
+  orbitSpeed: number
+  rotX: number
+  rotY: number
+  rotZ: number
+  spinX: number
+  spinY: number
+  spinZ: number
+  sx: number
+  sy: number
+  sz: number
+}
+
 const bodyMap = new Map<string, BodyRuntime>()
 const clickableObjects: THREE.Object3D[] = []
 const shaderTimeTargets: THREE.ShaderMaterial[] = []
+const asteroidBeltMeshes: THREE.InstancedMesh[] = []
+const asteroidStates: AsteroidInstanceState[] = []
+let asteroidBeltGroup: THREE.Group | null = null
+let asteroidGuideGroup: THREE.Group | null = null
+const asteroidDummy = new THREE.Object3D()
+
 let earthSurfaceMat: THREE.ShaderMaterial | null = null
 let earthCloudMat: THREE.ShaderMaterial | null = null
 let saturnRingMat: THREE.ShaderMaterial | null = null
@@ -58,7 +83,6 @@ let offsetTween: gsap.core.Tween | null = null
 const prevTrackedWorldPos = new THREE.Vector3()
 let hasPrevTrackedPos = false
 
-// 用于屏幕投影与点击检测的复用向量
 const tmpVec = new THREE.Vector3()
 const tmpSunVec = new THREE.Vector3(0, 0, 0)
 const raycaster = new THREE.Raycaster()
@@ -69,7 +93,7 @@ let pointerDownPos = { x: 0, y: 0 }
  * 构建深空星海背景粒子（双层星等色彩分布）
  */
 function buildStarfield(parent: THREE.Group) {
-  const count = 2600
+  const count = 3200
   const positions = new Float32Array(count * 3)
   const colors = new Float32Array(count * 3)
   const starPalette = [
@@ -80,14 +104,14 @@ function buildStarfield(parent: THREE.Group) {
   ]
 
   for (let i = 0; i < count; i++) {
-    const r = 680 + Math.random() * 1400
+    const r = 720 + Math.random() * 1500
     const theta = Math.random() * Math.PI * 2
     const phi = Math.acos(2 * Math.random() - 1)
     positions[i * 3] = r * Math.sin(phi) * Math.cos(theta)
     positions[i * 3 + 1] = r * Math.cos(phi)
     positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta)
     const c = starPalette[i % starPalette.length]
-    const bright = 0.55 + Math.random() * 0.45
+    const bright = 0.48 + Math.random() * 0.52
     colors[i * 3] = c.r * bright
     colors[i * 3 + 1] = c.g * bright
     colors[i * 3 + 2] = c.b * bright
@@ -98,7 +122,7 @@ function buildStarfield(parent: THREE.Group) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
 
   const mat = new THREE.PointsMaterial({
-    size: 2.2,
+    size: 2.1,
     vertexColors: true,
     transparent: true,
     opacity: 0.92,
@@ -111,7 +135,51 @@ function buildStarfield(parent: THREE.Group) {
 }
 
 /**
- * 构建太阳动态光球着色器 + 日冕辉光外壳
+ * 创建通用行星大气瑞利散射边缘光晕着色器
+ */
+function createAtmosphereRimMaterial(colorHex: string, strength = 0.42, power = 3.4) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uColor: { value: new THREE.Color(colorHex) },
+      uStrength: { value: strength },
+      uPower: { value: power },
+      uSunPos: { value: new THREE.Vector3(0, 0, 0) },
+    },
+    vertexShader: `
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      void main() {
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uStrength;
+      uniform float uPower;
+      uniform vec3 uSunPos;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 N = normalize(vNormalW);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uSunPos - vWorldPos);
+        float rim = pow(clamp(dot(-N, V), 0.0, 1.0), uPower);
+        float sunSide = 0.35 + 0.65 * smoothstep(-0.35, 0.55, dot(-N, L));
+        gl_FragColor = vec4(uColor, rim * uStrength * sunSide);
+      }
+    `,
+  })
+}
+
+/**
+ * 构建太阳动态光球着色器 + 双层日冕辉光外壳
  */
 function createSunMaterials(sunTex?: THREE.Texture) {
   const surfaceMat = new THREE.ShaderMaterial({
@@ -141,29 +209,27 @@ function createSunMaterials(sunTex?: THREE.Texture) {
       varying vec3 vWorldPos;
 
       void main() {
-        vec2 uv1 = vUv + vec2(uTime * 0.012, sin(vUv.y * 10.0 + uTime * 0.4) * 0.008);
-        vec2 uv2 = vUv - vec2(uTime * 0.008, cos(vUv.x * 12.0 - uTime * 0.3) * 0.008);
+        vec2 uv1 = vUv + vec2(uTime * 0.010, sin(vUv.y * 12.0 + uTime * 0.42) * 0.006);
+        vec2 uv2 = vUv - vec2(uTime * 0.007, cos(vUv.x * 14.0 - uTime * 0.32) * 0.006);
         vec3 texCol = uHasTex > 0.5
-          ? mix(texture2D(uTex, uv1).rgb, texture2D(uTex, uv2).rgb, 0.45)
+          ? mix(texture2D(uTex, uv1).rgb, texture2D(uTex, uv2).rgb, 0.48)
           : vec3(1.0, 0.65, 0.15);
 
         vec3 V = normalize(cameraPosition - vWorldPos);
         float ndotv = max(dot(normalize(vNormalW), V), 0.0);
-        // 临边昏暗与烈焰边缘高光
-        vec3 coreBoost = texCol * (1.25 + 0.35 * ndotv);
-        vec3 coronaRim = vec3(1.0, 0.38, 0.06) * pow(1.0 - ndotv, 2.2) * 0.9;
+        vec3 coreBoost = texCol * (1.28 + 0.38 * ndotv);
+        vec3 coronaRim = vec3(1.0, 0.42, 0.08) * pow(1.0 - ndotv, 2.0) * 1.05;
         gl_FragColor = vec4(coreBoost + coronaRim, 1.0);
       }
     `,
   })
   shaderTimeTargets.push(surfaceMat)
 
-  const glowMat = new THREE.ShaderMaterial({
+  const glowMatInner = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.BackSide,
     blending: THREE.AdditiveBlending,
-    uniforms: {},
     vertexShader: `
       varying vec3 vNormalW;
       varying vec3 vWorldPos;
@@ -179,27 +245,55 @@ function createSunMaterials(sunTex?: THREE.Texture) {
       varying vec3 vWorldPos;
       void main() {
         vec3 V = normalize(cameraPosition - vWorldPos);
-        float rim = pow(clamp(dot(-normalize(vNormalW), V), 0.0, 1.0), 2.8);
-        gl_FragColor = vec4(1.0, 0.52, 0.14, rim * 0.58);
+        float rim = pow(clamp(dot(-normalize(vNormalW), V), 0.0, 1.0), 2.5);
+        gl_FragColor = vec4(1.0, 0.58, 0.18, rim * 0.62);
       }
     `,
   })
 
-  return { surfaceMat, glowMat }
+  const glowMatOuter = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      void main() {
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float rim = pow(clamp(dot(-normalize(vNormalW), V), 0.0, 1.0), 4.5);
+        gl_FragColor = vec4(1.0, 0.38, 0.10, rim * 0.34);
+      }
+    `,
+  })
+
+  return { surfaceMat, glowMatInner, glowMatOuter }
 }
 
 /**
- * 构建地球昼夜双贴图、晨昏线瑞利散射、动态云层与大气光晕着色器
+ * 构建地球昼夜双贴图、山脊凹凸法线扰动、晨昏线瑞利散射、动态云层与大气光晕着色器
  */
 function createEarthMaterials(
   dayTex?: THREE.Texture,
   nightTex?: THREE.Texture,
   cloudTex?: THREE.Texture,
+  bumpTex?: THREE.Texture,
 ) {
   earthSurfaceMat = new THREE.ShaderMaterial({
     uniforms: {
       uDayTex: { value: dayTex ?? null },
       uNightTex: { value: nightTex ?? null },
+      uBumpTex: { value: bumpTex ?? null },
       uSunPos: { value: new THREE.Vector3(0, 0, 0) },
     },
     vertexShader: `
@@ -217,38 +311,53 @@ function createEarthMaterials(
     fragmentShader: `
       uniform sampler2D uDayTex;
       uniform sampler2D uNightTex;
+      uniform sampler2D uBumpTex;
       uniform vec3 uSunPos;
       varying vec2 vUv;
       varying vec3 vNormalW;
       varying vec3 vWorldPos;
 
       void main() {
-        vec3 N = normalize(vNormalW);
+        vec3 baseN = normalize(vNormalW);
         vec3 L = normalize(uSunPos - vWorldPos);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
+        // 基于高度图导数微扰陆地山脉法线，在晨昏线呈现场景立体山影
+        vec2 texel = vec2(1.0 / 2048.0, 1.0 / 1024.0);
+        float hL = texture2D(uBumpTex, vUv - vec2(texel.x, 0.0)).r;
+        float hR = texture2D(uBumpTex, vUv + vec2(texel.x, 0.0)).r;
+        float hD = texture2D(uBumpTex, vUv - vec2(0.0, texel.y)).r;
+        float hU = texture2D(uBumpTex, vUv + vec2(0.0, texel.y)).r;
+        vec3 upRef = abs(baseN.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 T = normalize(cross(upRef, baseN));
+        vec3 B = cross(baseN, T);
+        vec3 N = normalize(baseN + (T * (hL - hR) + B * (hD - hU)) * 2.4);
+
         float ndotl = dot(N, L);
-        float dayBlend = smoothstep(-0.12, 0.18, ndotl);
-        float twilight = exp(-pow(ndotl / 0.14, 2.0));
+        float baseNdotL = dot(baseN, L);
+        float dayBlend = smoothstep(-0.11, 0.16, baseNdotL);
+        float twilight = exp(-pow(baseNdotL / 0.13, 2.0));
 
-        vec3 dayCol = texture2D(uDayTex, vUv).rgb * (0.22 + 0.92 * max(ndotl, 0.0));
-        // 海洋镜面反光（根据蓝色通道近似海面掩码）
-        float oceanMask = smoothstep(0.08, 0.25, dayCol.b - dayCol.r);
+        vec3 rawDay = texture2D(uDayTex, vUv).rgb;
+        vec3 dayCol = rawDay * (0.18 + 0.95 * max(ndotl, 0.0));
+
+        // 海洋镜面高光（陆地凹凸高度极低区视为海面）
+        float hCenter = texture2D(uBumpTex, vUv).r;
+        float oceanMask = 1.0 - smoothstep(0.06, 0.16, hCenter);
         vec3 H = normalize(L + V);
-        float spec = pow(max(dot(N, H), 0.0), 42.0) * oceanMask * max(ndotl, 0.0);
-        dayCol += vec3(0.55, 0.72, 0.9) * spec * 0.48;
+        float spec = pow(max(dot(baseN, H), 0.0), 56.0) * oceanMask * max(baseNdotL, 0.0);
+        dayCol += vec3(0.65, 0.80, 0.96) * spec * 0.52;
 
-        // 夜侧城市灯火与暗面基础轮廓
+        // 有机夜光城市集群 + 微弱星光底色
         vec3 nightLights = texture2D(uNightTex, vUv).rgb;
-        vec3 nightCol = texture2D(uDayTex, vUv).rgb * 0.045 + nightLights * 1.45;
+        vec3 nightCol = rawDay * 0.04 + nightLights * 1.55;
 
         vec3 col = mix(nightCol, dayCol, dayBlend);
-        // 晨昏线橙红瑞利散射辉光
-        col += vec3(0.96, 0.42, 0.14) * twilight * 0.22;
+        col += vec3(0.98, 0.44, 0.15) * twilight * 0.24;
 
-        // 向阳侧蔚蓝大气边缘散射
-        float rim = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-        col += vec3(0.28, 0.65, 1.0) * rim * (0.18 + 0.55 * smoothstep(-0.2, 0.5, ndotl));
+        // 蔚蓝瑞利大气边缘散射
+        float rim = pow(1.0 - max(dot(baseN, V), 0.0), 3.3);
+        col += vec3(0.28, 0.66, 1.0) * rim * (0.20 + 0.62 * smoothstep(-0.2, 0.5, baseNdotL));
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -283,46 +392,22 @@ function createEarthMaterials(
 
       void main() {
         vec4 tex = texture2D(uCloudTex, vUv);
-        float alpha = tex.a * 0.85;
+        float alpha = tex.a * 0.86;
         if (alpha < 0.02) discard;
 
         vec3 N = normalize(vNormalW);
         vec3 L = normalize(uSunPos - vWorldPos);
         float ndotl = dot(N, L);
-        float lit = smoothstep(-0.18, 0.35, ndotl);
-        vec3 twilightTint = vec3(1.0, 0.58, 0.32) * exp(-pow(ndotl / 0.16, 2.0)) * 0.35;
-        vec3 col = mix(vec3(0.05, 0.07, 0.12), vec3(0.98, 0.99, 1.0), lit) + twilightTint;
+        float lit = smoothstep(-0.18, 0.34, ndotl);
+        vec3 twilightTint = vec3(1.0, 0.56, 0.30) * exp(-pow(ndotl / 0.15, 2.0)) * 0.36;
+        vec3 col = mix(vec3(0.05, 0.07, 0.12), vec3(0.99, 0.99, 1.0), lit) + twilightTint;
 
-        gl_FragColor = vec4(col, alpha * (0.35 + 0.65 * lit));
+        gl_FragColor = vec4(col, alpha * (0.34 + 0.66 * lit));
       }
     `,
   })
 
-  const atmosGlowMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.BackSide,
-    blending: THREE.AdditiveBlending,
-    vertexShader: `
-      varying vec3 vNormalW;
-      varying vec3 vWorldPos;
-      void main() {
-        vNormalW = normalize(mat3(modelMatrix) * normal);
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      varying vec3 vNormalW;
-      varying vec3 vWorldPos;
-      void main() {
-        vec3 V = normalize(cameraPosition - vWorldPos);
-        float rim = pow(clamp(dot(-normalize(vNormalW), V), 0.0, 1.0), 3.6);
-        gl_FragColor = vec4(0.28, 0.68, 1.0, rim * 0.62);
-      }
-    `,
-  })
+  const atmosGlowMat = createAtmosphereRimMaterial('#45a6ff', 0.65, 3.6)
 
   return { earthSurfaceMat, earthCloudMat, atmosGlowMat }
 }
@@ -336,7 +421,7 @@ function createSaturnRingMesh(
   ringTex?: THREE.Texture,
   planetRadius = 4.6,
 ): THREE.Mesh {
-  const geo = new THREE.RingGeometry(innerR, outerR, 128, 2)
+  const geo = new THREE.RingGeometry(innerR, outerR, 160, 2)
   geo.rotateX(-Math.PI / 2)
   const pos = geo.attributes.position
   const uv = geo.attributes.uv
@@ -380,7 +465,6 @@ function createSaturnRingMesh(
         vec4 tex = texture2D(uRingTex, vUv);
         if (tex.a < 0.02) discard;
 
-        // 射线-球体求交，计算土星本体投射到环面上的本影
         vec3 toSun = normalize(uSunPos - vWorldPos);
         vec3 oc = vWorldPos - uPlanetPos;
         float b = dot(oc, toSun);
@@ -389,10 +473,10 @@ function createSaturnRingMesh(
         if (b < 0.0) {
           float disc = b * b - c;
           if (disc > 0.0) {
-            shadow = 0.14;
+            shadow = 0.12;
           }
         }
-        gl_FragColor = vec4(tex.rgb * (0.28 + 0.85 * shadow), tex.a);
+        gl_FragColor = vec4(tex.rgb * (0.28 + 0.86 * shadow), tex.a);
       }
     `,
   })
@@ -405,8 +489,8 @@ function createSaturnRingMesh(
 /**
  * 构建闭合圆形轨道线
  */
-function createOrbitLine(radius: number, color: string, isMoon: boolean): THREE.LineLoop {
-  const segments = isMoon ? 72 : 160
+function createOrbitLine(radius: number, color: string, isMoon: boolean, opacity?: number): THREE.LineLoop {
+  const segments = isMoon ? 84 : 180
   const pts: THREE.Vector3[] = []
   for (let i = 0; i < segments; i++) {
     const a = (i / segments) * Math.PI * 2
@@ -416,18 +500,123 @@ function createOrbitLine(radius: number, color: string, isMoon: boolean): THREE.
   const mat = new THREE.LineBasicMaterial({
     color,
     transparent: true,
-    opacity: isMoon ? 0.28 : 0.34,
+    opacity: opacity ?? (isMoon ? 0.28 : 0.34),
     depthWrite: false,
   })
   return new THREE.LineLoop(geo, mat)
 }
 
 /**
- * 组装太阳、八大行星及其卫星系统
+ * 构建火星与木星轨道之间的「主小行星带」(2,100 颗不规则 3D 岩石小行星 InstancedMesh)
+ * 分布范围：r = 69.5 ~ 80.5（火星 r=62 与木星 r=88 之间）
+ */
+function buildMainAsteroidBelt(parent: THREE.Group, asteroidGeos: THREE.BufferGeometry[]) {
+  if (asteroidGeos.length === 0) return
+
+  asteroidBeltGroup = new THREE.Group()
+  asteroidBeltGroup.name = 'MainAsteroidBelt'
+  asteroidBeltGroup.visible = solarStore.showAsteroidBelt
+  parent.add(asteroidBeltGroup)
+
+  // 小行星带内外边界参考细线
+  asteroidGuideGroup = new THREE.Group()
+  asteroidGuideGroup.visible = solarStore.showOrbits && solarStore.showAsteroidBelt
+  const innerGuide = createOrbitLine(69.5, '#78716c', false, 0.16)
+  const outerGuide = createOrbitLine(80.5, '#78716c', false, 0.16)
+  asteroidGuideGroup.add(innerGuide, outerGuide)
+  parent.add(asteroidGuideGroup)
+
+  const rockMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    roughness: 0.92,
+    metalness: 0.09,
+    flatShading: true,
+  })
+
+  const perMeshCount = 700 // 3 种原型各 700 颗 = 2,100 颗小行星
+  const cCarbon = new THREE.Color('#6b6560')
+  const cSilicate = new THREE.Color('#a89784')
+  const cMetallic = new THREE.Color('#8d97a5')
+  const tmpCol = new THREE.Color()
+
+  for (let mIdx = 0; mIdx < 3; mIdx++) {
+    const geo = asteroidGeos[mIdx % asteroidGeos.length]
+    const inst = new THREE.InstancedMesh(geo, rockMat, perMeshCount)
+    inst.name = `AsteroidBeltSwarm_${mIdx}`
+    inst.frustumCulled = false
+
+    for (let i = 0; i < perMeshCount; i++) {
+      // 略微模拟柯克伍德共振缝的径向集中分布（70.0 ~ 80.2）
+      let r = 70.0 + Math.random() * 10.2
+      if (Math.abs(r - 74.2) < 0.45 && Math.random() < 0.65) {
+        r += r < 74.2 ? -0.9 : 0.9
+      }
+
+      const angle = Math.random() * Math.PI * 2
+      const yOffset = (Math.random() - 0.5) * (Math.random() < 0.75 ? 2.4 : 4.8)
+      // 开普勒式差速公转（介于火星 0.16 与木星 0.09 之间）
+      const orbitSpeed = 0.105 + (1 - (r - 70.0) / 10.2) * 0.035
+
+      const isLargeBoulder = i % 24 === 0
+      const baseScale = isLargeBoulder
+        ? 0.28 + Math.random() * 0.24
+        : 0.075 + Math.pow(Math.random(), 1.8) * 0.21
+
+      const sx = baseScale * (0.75 + Math.random() * 0.55)
+      const sy = baseScale * (0.65 + Math.random() * 0.5)
+      const sz = baseScale * (0.75 + Math.random() * 0.55)
+
+      const state: AsteroidInstanceState = {
+        meshIndex: mIdx,
+        instanceIndex: i,
+        radius: r,
+        angle,
+        yOffset,
+        orbitSpeed,
+        rotX: Math.random() * Math.PI * 2,
+        rotY: Math.random() * Math.PI * 2,
+        rotZ: Math.random() * Math.PI * 2,
+        spinX: (Math.random() - 0.5) * 1.4,
+        spinY: (Math.random() - 0.5) * 1.4,
+        spinZ: (Math.random() - 0.5) * 1.4,
+        sx,
+        sy,
+        sz,
+      }
+      asteroidStates.push(state)
+
+      // 混合 C 型碳质、S 型硅酸盐、M 型金属小行星色调
+      const typeRoll = Math.random()
+      if (typeRoll < 0.55) {
+        tmpCol.copy(cCarbon).offsetHSL(0, 0, (Math.random() - 0.5) * 0.08)
+      } else if (typeRoll < 0.88) {
+        tmpCol.copy(cSilicate).offsetHSL(0, 0, (Math.random() - 0.5) * 0.08)
+      } else {
+        tmpCol.copy(cMetallic).offsetHSL(0, 0, (Math.random() - 0.5) * 0.06)
+      }
+      inst.setColorAt(i, tmpCol)
+
+      asteroidDummy.position.set(Math.cos(angle) * r, yOffset, Math.sin(angle) * r)
+      asteroidDummy.rotation.set(state.rotX, state.rotY, state.rotZ)
+      asteroidDummy.scale.set(sx, sy, sz)
+      asteroidDummy.updateMatrix()
+      inst.setMatrixAt(i, asteroidDummy.matrix)
+    }
+
+    inst.instanceMatrix.needsUpdate = true
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true
+    asteroidBeltGroup.add(inst)
+    asteroidBeltMeshes.push(inst)
+  }
+}
+
+/**
+ * 组装太阳、八大行星、矮行星谷神星、主小行星带及卫星系统
  */
 async function buildSolarSystem(parent: THREE.Group) {
   const gltf = await loadCompressedGLB('models/solar-kit.glb', renderer ?? undefined)
   const textures: Record<string, THREE.Texture> = {}
+  const asteroidGeos: THREE.BufferGeometry[] = []
 
   gltf.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh
@@ -440,15 +629,29 @@ async function buildSolarSystem(parent: THREE.Group) {
         mat.map.needsUpdate = true
         textures[key] = mat.map
       }
+    } else if (mesh.isMesh && mesh.name.startsWith('Asteroid')) {
+      asteroidGeos.push(mesh.geometry)
     }
   })
 
   buildStarfield(parent)
+  buildMainAsteroidBelt(parent, asteroidGeos)
 
-  const sphereGeo = new THREE.SphereGeometry(1, 64, 48)
-  const moonSphereGeo = new THREE.SphereGeometry(1, 36, 28)
+  // 高细分球体网格保证近景细节机位边缘圆润光滑
+  const planetSphereGeo = new THREE.SphereGeometry(1, 96, 64)
+  const moonSphereGeo = new THREE.SphereGeometry(1, 64, 48)
 
-  // 先构建太阳与行星，再挂接卫星
+  // 行星级微弱大气散射外壳配置
+  const atmosphereConfigs: Record<string, { color: string; strength: number; scale: number }> = {
+    venus: { color: '#fbbf24', strength: 0.36, scale: 1.045 },
+    mars: { color: '#fb923c', strength: 0.28, scale: 1.04 },
+    jupiter: { color: '#fed7aa', strength: 0.25, scale: 1.032 },
+    saturn: { color: '#fef08a', strength: 0.22, scale: 1.032 },
+    uranus: { color: '#67e8f9', strength: 0.38, scale: 1.045 },
+    neptune: { color: '#60a5fa', strength: 0.44, scale: 1.048 },
+    titan: { color: '#f59e0b', strength: 0.54, scale: 1.07 },
+  }
+
   const ordered = [
     ...CELESTIAL_BODIES.filter((b) => b.category !== 'moon'),
     ...CELESTIAL_BODIES.filter((b) => b.category === 'moon'),
@@ -459,19 +662,16 @@ async function buildSolarSystem(parent: THREE.Group) {
     orbitIncGroup.name = `OrbitInc_${data.id}`
     orbitIncGroup.rotation.z = THREE.MathUtils.degToRad(data.orbitInclinationDeg)
 
-    // 确定父级挂接节点
     let hostGroup: THREE.Group = parent
     if (data.parentId) {
       const parentRuntime = bodyMap.get(data.parentId)
       if (parentRuntime) {
-        // 天王星卫星绕赤道倾斜面公转，其他卫星绕行星轨道中心公转
         hostGroup =
           data.parentId === 'uranus' ? parentRuntime.tiltGroup : parentRuntime.positionGroup
       }
     }
     hostGroup.add(orbitIncGroup)
 
-    // 轨道线
     let orbitLine: THREE.LineLoop | undefined
     if (data.orbitRadius > 0) {
       orbitLine = createOrbitLine(data.orbitRadius, data.color, data.category === 'moon')
@@ -493,46 +693,82 @@ async function buildSolarSystem(parent: THREE.Group) {
     tiltGroup.rotation.z = THREE.MathUtils.degToRad(data.axialTiltDeg)
     posGroup.add(tiltGroup)
 
-    // 选择材质与几何体
     let mesh: THREE.Mesh
     let cloudMesh: THREE.Mesh | undefined
 
     if (data.id === 'sun') {
-      const { surfaceMat, glowMat } = createSunMaterials(textures['Sun'])
-      mesh = new THREE.Mesh(sphereGeo, surfaceMat)
+      const { surfaceMat, glowMatInner, glowMatOuter } = createSunMaterials(textures['Sun'])
+      mesh = new THREE.Mesh(planetSphereGeo, surfaceMat)
       mesh.scale.setScalar(data.displayRadius)
-      const corona = new THREE.Mesh(sphereGeo, glowMat)
-      corona.scale.setScalar(data.displayRadius * 1.24)
-      tiltGroup.add(corona)
+
+      const coronaInner = new THREE.Mesh(planetSphereGeo, glowMatInner)
+      coronaInner.scale.setScalar(data.displayRadius * 1.18)
+      const coronaOuter = new THREE.Mesh(planetSphereGeo, glowMatOuter)
+      coronaOuter.scale.setScalar(data.displayRadius * 1.38)
+      tiltGroup.add(coronaInner, coronaOuter)
     } else if (data.id === 'earth') {
       const { earthSurfaceMat: surf, earthCloudMat: cld, atmosGlowMat } = createEarthMaterials(
         textures['EarthDay'],
         textures['EarthNight'],
         textures['EarthClouds'],
+        textures['EarthBump'],
       )
-      mesh = new THREE.Mesh(sphereGeo, surf)
+      mesh = new THREE.Mesh(planetSphereGeo, surf)
       mesh.scale.setScalar(data.displayRadius)
 
-      cloudMesh = new THREE.Mesh(sphereGeo, cld)
-      cloudMesh.scale.setScalar(data.displayRadius * 1.018)
+      cloudMesh = new THREE.Mesh(planetSphereGeo, cld)
+      cloudMesh.scale.setScalar(data.displayRadius * 1.016)
       tiltGroup.add(cloudMesh)
 
-      const atmos = new THREE.Mesh(sphereGeo, atmosGlowMat)
-      atmos.scale.setScalar(data.displayRadius * 1.055)
+      const atmos = new THREE.Mesh(planetSphereGeo, atmosGlowMat)
+      atmos.scale.setScalar(data.displayRadius * 1.052)
       tiltGroup.add(atmos)
     } else {
       const tex = textures[data.textureKey]
+      const bumpTex = textures[`${data.textureKey}Bump`] ?? tex
       const isMoon = data.category === 'moon'
+      const isRocky =
+        isMoon ||
+        data.id === 'mercury' ||
+        data.id === 'mars' ||
+        data.id === 'ceres'
+
+      // 火卫一、火卫二采用雕刻不规则岩石网格，还原真实非球形天体轮廓
+      const isIrregularMoon =
+        (data.id === 'phobos' || data.id === 'deimos') && asteroidGeos.length > 0
+      const chosenGeo = isIrregularMoon
+        ? asteroidGeos[data.id === 'phobos' ? 0 : 1]
+        : isMoon
+          ? moonSphereGeo
+          : planetSphereGeo
+
+      const bumpScaleMap: Record<string, number> = {
+        moon: 0.095,
+        ceres: 0.085,
+        mercury: 0.065,
+        mars: 0.072,
+      }
+
       const mat = new THREE.MeshStandardMaterial({
         map: tex ?? null,
         color: tex ? '#ffffff' : data.color,
-        roughness: isMoon || data.id === 'mercury' || data.id === 'mars' ? 0.92 : 0.72,
+        roughness: isRocky ? 0.9 : 0.68,
         metalness: 0.04,
-        bumpMap: data.id === 'moon' || data.id === 'mercury' || data.id === 'mars' ? tex : null,
-        bumpScale: data.id === 'moon' ? 0.06 : 0.035,
+        bumpMap: isRocky ? bumpTex : null,
+        bumpScale: bumpScaleMap[data.id] ?? (isMoon ? 0.05 : 0.0),
       })
-      mesh = new THREE.Mesh(isMoon ? moonSphereGeo : sphereGeo, mat)
+      mesh = new THREE.Mesh(chosenGeo, mat)
       mesh.scale.setScalar(data.displayRadius)
+
+      const atmosCfg = atmosphereConfigs[data.id]
+      if (atmosCfg) {
+        const atmosMesh = new THREE.Mesh(
+          isMoon ? moonSphereGeo : planetSphereGeo,
+          createAtmosphereRimMaterial(atmosCfg.color, atmosCfg.strength, 3.3),
+        )
+        atmosMesh.scale.setScalar(data.displayRadius * atmosCfg.scale)
+        tiltGroup.add(atmosMesh)
+      }
     }
 
     mesh.name = `Body_${data.id}`
@@ -540,19 +776,17 @@ async function buildSolarSystem(parent: THREE.Group) {
     tiltGroup.add(mesh)
     clickableObjects.push(mesh)
 
-    // 为微小卫星增加隐形点击热区，确保手机触控与桌面鼠标都能轻松点中
-    if (data.category === 'moon') {
+    if (data.category === 'moon' || data.category === 'dwarf') {
       const hitMesh = new THREE.Mesh(
         moonSphereGeo,
         new THREE.MeshBasicMaterial({ visible: false }),
       )
-      hitMesh.scale.setScalar(Math.max(1.25, data.displayRadius * 2.2))
+      hitMesh.scale.setScalar(Math.max(1.25, data.displayRadius * 2.1))
       hitMesh.userData = { bodyId: data.id }
       posGroup.add(hitMesh)
       clickableObjects.push(hitMesh)
     }
 
-    // 土星或天王星行星环
     if (data.hasRings && data.ringInnerScale && data.ringOuterScale) {
       if (data.id === 'saturn') {
         const ring = createSaturnRingMesh(
@@ -563,17 +797,16 @@ async function buildSolarSystem(parent: THREE.Group) {
         )
         tiltGroup.add(ring)
       } else {
-        // 天王星细微冰环
         const ringGeo = new THREE.RingGeometry(
           data.displayRadius * data.ringInnerScale,
           data.displayRadius * data.ringOuterScale,
-          96,
+          128,
         )
         ringGeo.rotateX(-Math.PI / 2)
         const ringMat = new THREE.MeshBasicMaterial({
-          color: '#67e8f9',
+          color: '#7dd3fc',
           transparent: true,
-          opacity: 0.26,
+          opacity: 0.28,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
@@ -599,15 +832,13 @@ async function buildSolarSystem(parent: THREE.Group) {
 }
 
 /**
- * 计算选定天体在 5 种专业观测机位下的相机相对偏移向量（单位：世界坐标）
- * 受光面 / 晨昏线 / 极区 / 夜侧 / 细节机位
+ * 计算选定天体在 5 种专业观测机位下的相机相对偏移向量
  */
 function computeViewOffset(runtime: BodyRuntime, mode: SolarViewMode): THREE.Vector3 {
   const r = runtime.data.displayRadius
   const worldPos = new THREE.Vector3()
   runtime.positionGroup.getWorldPosition(worldPos)
 
-  // 指向太阳的单位方向
   const toSun =
     runtime.data.id === 'sun'
       ? new THREE.Vector3(0.75, 0.25, 0.6).normalize()
@@ -619,7 +850,6 @@ function computeViewOffset(runtime: BodyRuntime, mode: SolarViewMode): THREE.Vec
     tangent.set(1, 0, 0)
   }
 
-  // 考虑天体有环时的合适距离倍率
   const ringFactor = runtime.data.hasRings ? 1.55 : 1.0
 
   switch (mode) {
@@ -639,7 +869,6 @@ function computeViewOffset(runtime: BodyRuntime, mode: SolarViewMode): THREE.Vec
         .add(new THREE.Vector3(0, r * 0.95 * ringFactor, 0))
     }
     case 'polar': {
-      // 沿天体自身自转倾角北极方向俯视
       const poleDir = new THREE.Vector3(0, 1, 0).applyQuaternion(
         runtime.tiltGroup.getWorldQuaternion(new THREE.Quaternion()),
       )
@@ -665,9 +894,6 @@ function computeViewOffset(runtime: BodyRuntime, mode: SolarViewMode): THREE.Vec
   }
 }
 
-/**
- * 停止正在执行的相机飞行补间（用户接管或新目标切换时调用）
- */
 function stopOffsetTween() {
   if (offsetTween) {
     offsetTween.kill()
@@ -677,13 +903,10 @@ function stopOffsetTween() {
 
 /**
  * 使用 GSAP 平滑飞行到目标天体的指定观测机位
- * 全程采用相对位移偏移量补间，即使天体正在高速公转也能丝滑精准落地！
  */
 function focusBodyWithMode(bodyId: string, mode: SolarViewMode, duration = 1.05) {
   const runtime = bodyMap.get(bodyId)
-  const ctrl = (rigRef.value as unknown as { getControls?: () => unknown } | null)
   if (!runtime || !rigRef.value) return
-  void ctrl
 
   stopOffsetTween()
   const targetPos = new THREE.Vector3()
@@ -692,13 +915,11 @@ function focusBodyWithMode(bodyId: string, mode: SolarViewMode, duration = 1.05)
   hasPrevTrackedPos = true
 
   const desiredOffset = computeViewOffset(runtime, mode)
-  const minDist = Math.max(0.85, runtime.data.displayRadius * 1.45)
-
-  // 从当前相机位置与期望目标之间的偏移起飞
-  const curCamPos = camera.value ? camera.value.position.clone() : targetPos.clone().add(desiredOffset)
+  const curCamPos = camera.value
+    ? camera.value.position.clone()
+    : targetPos.clone().add(desiredOffset)
   const startOffset = curCamPos.sub(targetPos)
 
-  // 同步更新 CameraControlsRig 最小安全缩放距离
   const state = {
     ox: startOffset.x,
     oy: startOffset.y,
@@ -732,12 +953,10 @@ function focusBodyWithMode(bodyId: string, mode: SolarViewMode, duration = 1.05)
     },
     onComplete: () => {
       offsetTween = null
-      void minDist
     },
   })
 }
 
-// 监听天体或机位切换
 watch(
   () => [solarStore.selectedBodyId, solarStore.flyTriggerNonce],
   () => {
@@ -746,17 +965,21 @@ watch(
   },
 )
 
-// 监听轨道线显示开关
 watch(
-  () => solarStore.showOrbits,
-  (show) => {
+  () => [solarStore.showOrbits, solarStore.showAsteroidBelt],
+  ([showOrbits, showBelt]) => {
     for (const rt of bodyMap.values()) {
-      if (rt.orbitLine) rt.orbitLine.visible = show
+      if (rt.orbitLine) rt.orbitLine.visible = showOrbits
+    }
+    if (asteroidBeltGroup) {
+      asteroidBeltGroup.visible = showBelt
+    }
+    if (asteroidGuideGroup) {
+      asteroidGuideGroup.visible = showOrbits && showBelt
     }
   },
 )
 
-// 画布点击检测（区分拖动与点击）
 function handlePointerDown(e: PointerEvent) {
   pointerDownPos = { x: e.clientX, y: e.clientY }
 }
@@ -785,7 +1008,6 @@ onMounted(async () => {
   try {
     if (rootGroup.value) {
       await buildSolarSystem(rootGroup.value)
-      // 首次进入平滑定位到地球晨昏线视角
       focusBodyWithMode(solarStore.selectedBodyId, solarStore.activeViewMode ?? 'terminator', 0.1)
     }
   } catch (err) {
@@ -809,7 +1031,6 @@ onBeforeRender(({ elapsed, delta }) => {
 
   const simDt = solarStore.isPaused ? 0 : dt * solarStore.timeScale
 
-  // 更新所有天体公转与自转
   for (const rt of bodyMap.values()) {
     if (simDt > 0) {
       if (solarStore.showRevolution && rt.data.orbitRadius > 0) {
@@ -830,13 +1051,39 @@ onBeforeRender(({ elapsed, delta }) => {
     rt.positionGroup.getWorldPosition(rt.worldPos)
   }
 
-  // 更新土星环本体投影世界坐标
+  // 更新主小行星带 2,100 颗岩石小行星公转与三轴翻滚自转
+  if (simDt > 0 && solarStore.showAsteroidBelt && asteroidBeltMeshes.length > 0) {
+    const doRev = solarStore.showRevolution
+    const doRot = solarStore.showRotation
+    if (doRev || doRot) {
+      for (const st of asteroidStates) {
+        if (doRev) st.angle += st.orbitSpeed * simDt
+        if (doRot) {
+          st.rotX += st.spinX * simDt
+          st.rotY += st.spinY * simDt
+          st.rotZ += st.spinZ * simDt
+        }
+        asteroidDummy.position.set(
+          Math.cos(st.angle) * st.radius,
+          st.yOffset,
+          Math.sin(st.angle) * st.radius,
+        )
+        asteroidDummy.rotation.set(st.rotX, st.rotY, st.rotZ)
+        asteroidDummy.scale.set(st.sx, st.sy, st.sz)
+        asteroidDummy.updateMatrix()
+        asteroidBeltMeshes[st.meshIndex].setMatrixAt(st.instanceIndex, asteroidDummy.matrix)
+      }
+      for (const inst of asteroidBeltMeshes) {
+        inst.instanceMatrix.needsUpdate = true
+      }
+    }
+  }
+
   const saturnRt = bodyMap.get('saturn')
   if (saturnRt && saturnRingMat) {
     saturnRingMat.uniforms.uPlanetPos.value.copy(saturnRt.worldPos)
   }
 
-  // 若不在 GSAP 飞行中，将选中天体本帧的公转位移增量同步给相机，实现不抢操控的平滑跟拍
   const tracked = bodyMap.get(solarStore.selectedBodyId)
   if (tracked && rigRef.value && !offsetTween) {
     if (hasPrevTrackedPos) {
@@ -849,13 +1096,11 @@ onBeforeRender(({ elapsed, delta }) => {
     hasPrevTrackedPos = true
   }
 
-  // 投影天体标签坐标供 HUD 浮层使用
   if (solarStore.showLabels && camera.value) {
     const w = sizes.width.value
     const h = sizes.height.value
     const projected: ProjectedLabel[] = []
     for (const rt of bodyMap.values()) {
-      // 若当前选中的不是卫星且距离很远，隐藏微弱卫星标签以免杂乱
       if (
         rt.data.category === 'moon' &&
         rt.data.parentId !== solarStore.selectedBodyId &&
@@ -896,6 +1141,10 @@ onUnmounted(() => {
   bodyMap.clear()
   clickableObjects.length = 0
   shaderTimeTargets.length = 0
+  asteroidBeltMeshes.length = 0
+  asteroidStates.length = 0
+  asteroidBeltGroup = null
+  asteroidGuideGroup = null
   earthSurfaceMat = null
   earthCloudMat = null
   saturnRingMat = null
