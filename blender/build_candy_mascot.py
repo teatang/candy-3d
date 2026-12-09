@@ -1,9 +1,11 @@
 """
-Candy 3D 首页主视觉糖果晶体模型生成脚本（Blender 5.3+ 无头模式运行）
-功能：
-1. 生成切面宝石糖果核心、环绕糖霜扭转丝带与悬浮糖珠簇；
-2. 生成 UV 展开并合成高质量糖果渐变/条纹程序化贴图（用于后续 gltf-transform KTX2 压缩）；
-3. 导出原始 GLB 到 blender/raw/candy-mascot.glb。
+Candy 3D 首页「简化银河系 · Stylized Barred Spiral Milky Way」模型生成脚本（Blender 5.3+ 无头模式运行）
+结构设计：
+1. GalacticBulge & GalacticBar：银河系标志性的棒旋中心核球与微暖金粉恒星棒结构
+2. SpiralArm_Perseus / SpiralArm_Scutum / SpiralArm_Sagittarius / SpiralArm_Norma：
+   四条对数螺线立体流光旋臂星带（从星系棒两端自然旋出，渐细渐薄）
+3. StarClusterNodes：旋臂上的亮星团钻石晶体与猎户座支臂「太阳系坐标微标」
+4. 生成 1024x1024 梦幻银河星云渐变纹理（金白银心 -> 玫瑰粉紫 -> 极光冰蓝），导出至 blender/raw/candy-mascot.glb
 """
 
 import math
@@ -14,176 +16,216 @@ from mathutils import Euler, Vector
 
 
 def clear_scene():
-    """清空 Blender 默认场景中的所有物体、网格与材质。"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def create_candy_texture(name: str, size: int = 512) -> bpy.types.Image:
-    """在 Blender 中程序化生成糖果彩虹条纹 PBR 基础色贴图（2 的幂尺寸以适配 KTX2）。"""
+def create_galaxy_nebula_texture(name: str = "MilkyWayNebulaTex", size: int = 1024) -> bpy.types.Image:
+    """生成 1024x1024 银河星云渐变纹理：银心暖金白 -> 中段粉紫星云 -> 外臂冰蓝电光。"""
     img = bpy.data.images.new(name=name, width=size, height=size, alpha=False)
     pixels = [0.0] * (size * size * 4)
 
-    # 糖果色板：草莓粉 -> 香芋紫 -> 蜜桃橙 -> 薄荷青 -> 天空蓝
-    palette = [
-        (1.00, 0.32, 0.62),
-        (0.74, 0.36, 0.98),
-        (1.00, 0.62, 0.32),
-        (0.24, 0.88, 0.78),
-        (0.32, 0.68, 1.00),
-    ]
-
     for y in range(size):
-        v = y / size
+        v = y / size  # 纵向沿旋臂由内到外 0..1
         for x in range(size):
             u = x / size
-            # 斜向糖果旋涡波纹
-            wave = (u * 2.0 + v * 3.0 + 0.14 * math.sin(u * math.tau * 3.0)) % 1.0
-            scaled = wave * len(palette)
-            idx0 = int(scaled) % len(palette)
-            idx1 = (idx0 + 1) % len(palette)
-            t = scaled - int(scaled)
-            # 平滑插值
-            smooth_t = t * t * (3.0 - 2.0 * t)
-            c0 = palette[idx0]
-            c1 = palette[idx1]
+            # 银心到外臂色温过渡
+            if v < 0.35:
+                t = v / 0.35
+                c0 = (1.00, 0.92, 0.72)  # 银心暖金白
+                c1 = (1.00, 0.48, 0.78)  # 粉紫星云
+            elif v < 0.72:
+                t = (v - 0.35) / 0.37
+                c0 = (1.00, 0.48, 0.78)
+                c1 = (0.64, 0.42, 0.98)  # 紫罗兰星云
+            else:
+                t = (v - 0.72) / 0.28
+                c0 = (0.64, 0.42, 0.98)
+                c1 = (0.28, 0.82, 1.00)  # 外臂电光蓝
 
-            # 细微糖晶闪粉颗粒高光
-            sparkle = 0.08 * (0.5 + 0.5 * math.sin((x * 13.7 + y * 29.3) * 0.35))
-            r = min(1.0, c0[0] * (1.0 - smooth_t) + c1[0] * smooth_t + sparkle)
-            g = min(1.0, c0[1] * (1.0 - smooth_t) + c1[1] * smooth_t + sparkle)
-            b = min(1.0, c0[2] * (1.0 - smooth_t) + c1[2] * smooth_t + sparkle)
+            st = t * t * (3.0 - 2.0 * t)
+            # 纵横星云丝缕纹理
+            filament = 0.08 * math.sin(u * math.tau * 4.0 + v * 10.0) + 0.05 * math.cos(v * math.tau * 7.0)
+            spark = 0.14 if (math.sin(x * 0.63 + y * 0.97) * math.cos(x * 0.41 - y * 0.79)) > 0.86 else 0.0
 
-            offset = (y * size + x) * 4
-            pixels[offset] = r
-            pixels[offset + 1] = g
-            pixels[offset + 2] = b
-            pixels[offset + 3] = 1.0
+            r = min(1.0, max(0.0, c0[0] * (1.0 - st) + c1[0] * st + filament + spark))
+            g = min(1.0, max(0.0, c0[1] * (1.0 - st) + c1[1] * st + filament + spark))
+            b = min(1.0, max(0.0, c0[2] * (1.0 - st) + c1[2] * st + filament + spark))
+
+            off = (y * size + x) * 4
+            pixels[off] = r
+            pixels[off + 1] = g
+            pixels[off + 2] = b
+            pixels[off + 3] = 1.0
 
     img.pixels.foreach_set(pixels)
     img.pack()
     return img
 
 
-def make_textured_material(name: str, image: bpy.types.Image, roughness: float = 0.16, metallic: float = 0.18):
-    """创建带图像贴图的 Principled BSDF 材质，确保 glTF 导出内嵌纹理供 KTX2 压缩。"""
+def make_galaxy_material(name: str, image: bpy.types.Image, emit_strength: float = 0.55):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
-
     bsdf = nodes.get("Principled BSDF")
-    bsdf.inputs["Roughness"].default_value = roughness
-    bsdf.inputs["Metallic"].default_value = metallic
-    if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = 0.85
-        bsdf.inputs["Coat Roughness"].default_value = 0.05
+    bsdf.inputs["Roughness"].default_value = 0.25
+    bsdf.inputs["Metallic"].default_value = 0.15
 
-    tex_node = nodes.new("ShaderNodeTexImage")
-    tex_node.image = image
-    tex_node.location = (-320, 260)
-    links.new(tex_node.outputs["Color"], bsdf.inputs["Base Color"])
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    if "Emission Color" in bsdf.inputs:
+        links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = emit_strength
     return mat
 
 
-def create_solid_material(name: str, color, roughness: float = 0.2, metallic: float = 0.1, emission=None):
-    """创建高光糖果纯色材质。"""
+def make_emissive_material(name: str, color, emit_color, strength: float = 1.2, roughness: float = 0.15):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*color, 1.0)
     bsdf.inputs["Roughness"].default_value = roughness
-    bsdf.inputs["Metallic"].default_value = metallic
-    if emission and "Emission Color" in bsdf.inputs:
-        bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
-        bsdf.inputs["Emission Strength"].default_value = 0.45
+    bsdf.inputs["Metallic"].default_value = 0.2
+    if "Emission Color" in bsdf.inputs:
+        bsdf.inputs["Emission Color"].default_value = (*emit_color, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = strength
     return mat
 
 
-def unwrap_box_uv(obj: bpy.types.Object):
-    """为生成的网格自动生成整洁的智能 UV 投影。"""
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.02)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    obj.select_set(False)
+def build_galactic_bulge_and_bar(mat_core, mat_bar):
+    """构建银河系棒旋核心：发光扁球核球 + 贯穿核心的星系棒（Barred Spiral）。"""
+    # 中央核球（略微扁平的椭球）
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=24, radius=0.46, location=(0, 0, 0))
+    bulge = bpy.context.active_object
+    bulge.name = "GalacticBulge"
+    bulge.scale = (1.18, 0.92, 0.56)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bulge.data.materials.append(mat_core)
+    for poly in bulge.data.polygons:
+        poly.use_smooth = True
+
+    # 银河星系棒（沿 X 轴延展约 1.5 单位）
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=18, radius=0.34, location=(0, 0, 0))
+    bar = bpy.context.active_object
+    bar.name = "GalacticBar"
+    bar.scale = (2.25, 0.62, 0.36)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bar.data.materials.append(mat_bar)
+    for poly in bar.data.polygons:
+        poly.use_smooth = True
 
 
-def build_candy_core(mat):
-    """构建中央切面糖果水晶核心（倒角二十面体 + 扭曲造型）。"""
-    mesh = bpy.data.meshes.new("CandyCoreMesh")
-    obj = bpy.data.objects.new("CandyCore", mesh)
+def build_spiral_arm_ribbon(
+    name: str,
+    start_angle: float,
+    start_r: float,
+    end_r: float,
+    turns: float,
+    base_width: float,
+    mat,
+):
+    """沿着对数螺线扫掠生成带有 UV 的银河系立体流光旋臂骨架。"""
+    mesh = bpy.data.meshes.new(f"{name}Mesh")
+    obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
 
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.05)
-    # 轻微拉长形成宝石糖果比例
-    for v in bm.verts:
-        v.co.y *= 1.18
-        twist = v.co.y * 0.45
-        c, s = math.cos(twist), math.sin(twist)
-        nx = v.co.x * c - v.co.z * s
-        nz = v.co.x * s + v.co.z * c
-        v.co.x, v.co.z = nx, nz
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    steps = 72
+    rings = []
+
+    # 扁平菱形截面，边缘自然收薄
+    prof = [
+        (1.0, 0.0),
+        (0.0, 1.0),
+        (-1.0, 0.0),
+        (0.0, -1.0),
+    ]
+
+    for i in range(steps + 1):
+        t = i / steps
+        angle = start_angle + t * turns * math.tau
+        # 略带波浪起伏的星盘立体感
+        r = start_r + (end_r - start_r) * (t ** 0.88)
+        z = 0.055 * math.sin(t * math.pi * 2.5 + start_angle) * (1.0 - t * 0.4)
+        center = Vector((r * math.cos(angle), r * math.sin(angle), z))
+
+        radial = Vector((math.cos(angle), math.sin(angle), 0.0))
+        up = Vector((0.0, 0.0, 1.0))
+
+        # 旋臂宽度：头尾收尖、中段饱满
+        w = base_width * math.sin(t * math.pi) ** 0.55 + 0.025
+        h = 0.032 * (1.0 - t * 0.65)
+
+        ring = []
+        for px, pz in prof:
+            pos = center + radial * (px * w) + up * (pz * h)
+            ring.append(bm.verts.new(pos))
+        rings.append((t, ring))
+
+    n_prof = len(prof)
+    for i in range(steps):
+        t0, r0 = rings[i]
+        t1, r1 = rings[i + 1]
+        for j in range(n_prof):
+            nj = (j + 1) % n_prof
+            f = bm.faces.new((r0[j], r0[nj], r1[nj], r1[j]))
+            u0 = j / n_prof
+            u1 = (j + 1) / n_prof
+            f.loops[0][uv_layer].uv = (u0, t0)
+            f.loops[1][uv_layer].uv = (u1, t0)
+            f.loops[2][uv_layer].uv = (u1, t1)
+            f.loops[3][uv_layer].uv = (u0, t1)
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
 
-    unwrap_box_uv(obj)
     obj.data.materials.append(mat)
-    # 使用平坦着色凸显宝石切面质感
     for poly in obj.data.polygons:
-        poly.use_smooth = False
+        poly.use_smooth = True
     return obj
 
 
-def build_swirl_ring(name: str, radius: float, tube_radius: float, tilt: tuple, mat):
-    """构建环绕糖果核心的螺旋丝带圆环。"""
-    bpy.ops.mesh.primitive_torus_add(
-        major_segments=64,
-        minor_segments=20,
-        major_radius=radius,
-        minor_radius=tube_radius,
-        location=(0, 0, 0),
-    )
-    ring = bpy.context.active_object
-    ring.name = name
-    ring.rotation_euler = Euler(tilt, "XYZ")
-
-    # 沿环面添加波浪起伏使其更具糖果丝带动感
-    for v in ring.data.vertices:
-        ang = math.atan2(v.co.y, v.co.x)
-        v.co.z += 0.11 * math.sin(ang * 4.0)
-
-    unwrap_box_uv(ring)
-    ring.data.materials.append(mat)
-    for poly in ring.data.polygons:
-        poly.use_smooth = True
-    return ring
-
-
-def build_sugar_pearls(mat_pink, mat_cyan, mat_gold):
-    """在糖果周围布置悬浮糖珠与迷你菱形晶体。"""
+def build_star_clusters_and_solar_beacon(mat_pink, mat_cyan, mat_gold):
+    """沿旋臂布置若干亮星团晶体，并在猎户臂位置放置代表太阳系的冰蓝坐标星标。"""
     mats = [mat_pink, mat_cyan, mat_gold]
-    orbit_specs = [
-        (1.95, 0.20, 0.16, 0.35),
-        (2.15, 0.14, 0.12, 1.45),
-        (1.85, -0.32, 0.15, 2.55),
-        (2.25, 0.42, 0.11, 3.65),
-        (1.90, -0.18, 0.18, 4.70),
-        (2.10, 0.12, 0.13, 5.55),
-    ]
-    for idx, (r, y_off, sz, angle) in enumerate(orbit_specs):
-        pos = Vector((r * math.cos(angle), y_off, r * math.sin(angle)))
-        if idx % 2 == 0:
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=sz, location=pos)
-        else:
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=sz * 1.15, location=pos)
-        pearl = bpy.context.active_object
-        pearl.name = f"SugarPearl_{idx + 1}"
-        pearl.data.materials.append(mats[idx % len(mats)])
-        for poly in pearl.data.polygons:
-            poly.use_smooth = idx % 2 == 0
+    # 沿两条主旋臂分布 12 个闪烁星团晶体
+    for i in range(12):
+        arm = i % 2
+        t = 0.18 + (i // 2) * 0.13
+        ang = arm * math.pi + t * 0.95 * math.tau
+        r = 0.68 + (2.55 - 0.68) * (t ** 0.88)
+        z = 0.06 * math.sin(i * 1.4)
+        sz = 0.038 + (i % 3) * 0.015
+
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=sz, location=(r * math.cos(ang), r * math.sin(ang), z))
+        star = bpy.context.active_object
+        star.name = f"StarClusterNode_{i + 1}"
+        star.data.materials.append(mats[i % len(mats)])
+
+    # 猎户座支臂「太阳系坐标星标」（约距银心 55% 半径处）
+    sol_ang = 0.78 * math.pi
+    sol_r = 1.48
+    sol_pos = Vector((sol_r * math.cos(sol_ang), sol_r * math.sin(sol_ang), 0.03))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.055, location=sol_pos)
+    sol = bpy.context.active_object
+    sol.name = "OrionSolarBeacon"
+    sol.data.materials.append(mat_cyan)
+    for poly in sol.data.polygons:
+        poly.use_smooth = True
+
+    bpy.ops.mesh.primitive_torus_add(
+        major_segments=32,
+        minor_segments=10,
+        major_radius=0.11,
+        minor_radius=0.012,
+        location=sol_pos,
+    )
+    sol_ring = bpy.context.active_object
+    sol_ring.name = "OrionSolarBeaconRing"
+    sol_ring.data.materials.append(mat_gold)
 
 
 def main():
@@ -193,17 +235,27 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, "candy-mascot.glb")
 
-    candy_tex = create_candy_texture("CandySwirlAlbedo", 512)
-    mat_core = make_textured_material("CandyCoreMat", candy_tex, roughness=0.14, metallic=0.12)
-    mat_ring_a = make_textured_material("CandyRibbonMat", candy_tex, roughness=0.18, metallic=0.22)
-    mat_pink = create_solid_material("PearlPink", (1.0, 0.35, 0.66), roughness=0.12, metallic=0.15, emission=(1.0, 0.25, 0.55))
-    mat_cyan = create_solid_material("PearlCyan", (0.22, 0.88, 0.96), roughness=0.12, metallic=0.15, emission=(0.15, 0.78, 0.95))
-    mat_gold = create_solid_material("PearlGold", (1.0, 0.76, 0.32), roughness=0.16, metallic=0.35, emission=(1.0, 0.65, 0.2))
+    nebula_tex = create_galaxy_nebula_texture("MilkyWayNebulaTex", 1024)
+    mat_arm_main = make_galaxy_material("MilkyWayMainArm", nebula_tex, emit_strength=0.65)
+    mat_arm_sub = make_galaxy_material("MilkyWaySubArm", nebula_tex, emit_strength=0.45)
 
-    build_candy_core(mat_core)
-    build_swirl_ring("CandyRingPrimary", 1.56, 0.085, (math.radians(66), math.radians(18), 0), mat_ring_a)
-    build_swirl_ring("CandyRingSecondary", 1.76, 0.048, (math.radians(-58), math.radians(32), 0), mat_cyan)
-    build_sugar_pearls(mat_pink, mat_cyan, mat_gold)
+    mat_bulge = make_emissive_material("GalacticBulgeMat", (1.0, 0.94, 0.78), (1.0, 0.88, 0.62), strength=1.8)
+    mat_bar = make_emissive_material("GalacticBarMat", (1.0, 0.76, 0.72), (1.0, 0.64, 0.72), strength=1.1)
+    mat_pink = make_emissive_material("ClusterPink", (1.0, 0.45, 0.80), (1.0, 0.35, 0.74), strength=1.4)
+    mat_cyan = make_emissive_material("ClusterCyan", (0.35, 0.90, 1.0), (0.28, 0.85, 1.0), strength=1.6)
+    mat_gold = make_emissive_material("ClusterGold", (1.0, 0.85, 0.45), (1.0, 0.78, 0.35), strength=1.5)
+
+    build_galactic_bulge_and_bar(mat_bulge, mat_bar)
+
+    # 两条主旋臂（英仙臂 Perseus & 盾牌-半人马臂 Scutum-Centaurus）从星系棒两端延展
+    build_spiral_arm_ribbon("SpiralArm_Perseus", 0.0, 0.66, 2.65, 0.92, 0.16, mat_arm_main)
+    build_spiral_arm_ribbon("SpiralArm_Scutum", math.pi, 0.66, 2.65, 0.92, 0.16, mat_arm_main)
+
+    # 两条次级旋臂（人马臂 & 矩尺臂）交错丰富银河螺旋层次
+    build_spiral_arm_ribbon("SpiralArm_Sagittarius", math.pi * 0.52, 0.56, 2.35, 0.82, 0.10, mat_arm_sub)
+    build_spiral_arm_ribbon("SpiralArm_Norma", math.pi * 1.52, 0.56, 2.35, 0.82, 0.10, mat_arm_sub)
+
+    build_star_clusters_and_solar_beacon(mat_pink, mat_cyan, mat_gold)
 
     bpy.ops.export_scene.gltf(
         filepath=out_path,
@@ -212,7 +264,7 @@ def main():
         export_image_format="AUTO",
         export_apply=True,
     )
-    print(f"[Blender] 已导出首页糖果模型: {out_path}")
+    print(f"[Blender] 已导出简化银河系主视觉模型: {out_path}")
 
 
 if __name__ == "__main__":

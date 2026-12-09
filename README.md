@@ -61,7 +61,7 @@ pnpm run build
 ```
 
 模型压缩产物体积：
-- `public/models/candy-mascot.glb`：`619.7 KB -> 84 KB`
+- `public/models/candy-mascot.glb`：简化银河系（棒旋银心 + 四旋臂 + 猎户臂太阳系标 + 1024px KTX2 星云纹理）
 - `public/models/golden-gate-kit.glb`：`395.7 KB -> 99 KB`
 - `public/models/solar-kit.glb`：`9069.1 KB -> 1742.8 KB`（缩减 `80.8%`，含 19 张高精 KTX2 行星/凹凸/云层/行星环贴图与 3 种 Blender 雕刻岩石小行星原型）
 

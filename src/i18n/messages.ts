@@ -40,8 +40,8 @@ export const MESSAGES = {
       inputMouse: '鼠标自由环绕与缩放',
       inputTouch: '触屏单指旋转 / 双指捏合',
       inputKeyboard: '键盘快捷键瞬切机位',
-      stageBadge: '交互式主视觉雕塑 · 可拖动旋转',
-      stageHint: '试着拖动或双指旋转糖果晶体',
+      stageBadge: '微缩银河系 · 立体棒旋星云 · 可拖动旋转',
+      stageHint: '试着拖动或双指环绕探索银河旋臂',
       marqueeLabel: '即将登场的更多立体世界',
       marqueeItems: [
         '深海潜航 · 幽蓝海沟探秘',
@@ -173,8 +173,8 @@ export const MESSAGES = {
       inputMouse: 'Mouse Orbit & Zoom',
       inputTouch: 'Touch Drag & Pinch',
       inputKeyboard: 'Keyboard Camera Shortcuts',
-      stageBadge: 'Interactive Centerpiece · Drag to Rotate',
-      stageHint: 'Drag or pinch to spin the crystal prism',
+      stageBadge: 'Stylized Milky Way · Barred Spiral Galaxy',
+      stageHint: 'Drag or pinch to explore the spiral arms',
       marqueeLabel: 'Upcoming Worlds in the Collection',
       marqueeItems: [
         'Abyssal Trench · Bioluminescent Deep Sea',
