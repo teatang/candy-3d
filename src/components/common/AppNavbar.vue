@@ -39,7 +39,6 @@ const isScenePage = computed(
 const navLinks = computed(() => [
   { name: 'home', label: localeStore.t.nav.home, to: '/', icon: Home },
   { name: 'solar-system', label: localeStore.t.nav.solarSystem, to: '/solar-system', icon: Globe },
-  { name: 'lujiazui', label: localeStore.t.nav.lujiazui, to: '/lujiazui', icon: Building2 },
   {
     name: 'huajiang-bridge',
     label: localeStore.t.nav.huajiang,
@@ -47,6 +46,7 @@ const navLinks = computed(() => [
     icon: Mountain,
   },
   { name: 'golden-gate', label: localeStore.t.nav.goldenGate, to: '/golden-gate', icon: Compass },
+  { name: 'lujiazui', label: localeStore.t.nav.lujiazui, to: '/lujiazui', icon: Building2 },
 ])
 
 // 语言或路由切换时同步刷新浏览器标签标题

@@ -25,17 +25,17 @@
    - 包含太阳、八大行星、位于火木之间的**谷神星与 2,100 颗 3D 岩石主小行星带**，以及 12 颗代表性卫星（共 21 颗可聚焦天体），呈现自转、公转、真实轴倾角（如金星逆向自转、天王星 `97.77°` 躺倒自转、海卫一逆行轨道）。
    - 2K 级高精细贴图与凹凸法线立体质感：地球具备有机沿海城市灯火与路网脉络、山脊法线凹凸阴影、独立旋转气旋云层与蔚蓝瑞利大气光晕；行星普遍配备定制大气边缘散射外壳；土星拥有 2048px 精度多层透光环与本体投影；月球、水星、火星、谷神星具备撞击坑凹凸起伏，火卫一/二采用不规则岩石雕刻轮廓。
    - 支持点击天体、点击 3D 投影标签、分级目录选择、上一颗/下一颗切换，镜头平滑跟拍且支持随时拖动自由接管；提供 **受光面、晨昏线、极区、夜侧、细节机位** 5 大视角，以及暂停、倍速、自转/公转/轨道线/标签/小行星带开关与百科信息面板（含 NASA/JPL 资料来源与展示比例说明）。
-3. **上海陆家嘴建筑群 3D 探索 (`/lujiazui`)** *(首页展品 #2)*
-   - 精细建模还原上海浦东陆家嘴核心天际线：东方明珠广播电视塔 (`468m` 三球结构与旋转霓虹灯效)、上海中心大厦 (`632m` `120°` 螺旋塔身)、上海环球金融中心 (`492m` 镂空倒梯形风洞)、金茂大厦 (`420.5m` 13 级密檐塔冠)、国金中心双子塔 (IFC)、震旦国际大楼（幕墙 LED 屏）、花旗大厦、中银大厦、交银金融大厦与明珠环高架天桥，并辅以外滩万国建筑群剪影及黄浦江霓虹游船尾迹。
-   - 提供昼夜时间滑块与预设（晨曦/晴昼/蓝调/夜景）、浦江薄雾、夜景灯光秀开关、5 大机位预设与镜头距离滑块；远景视距下建筑轮廓与玻璃幕墙高光依然清晰锐利。
-4. **花江峡谷大桥实时探索 (`/huajiang-bridge`)** *(首页展品 #3)*
-   - 真实尺度还原贵州北盘江花江峡谷特大桥：主跨 `1,420m` 钢桁梁悬索桥、全长 `2,890m`、桥面距江面垂直高差 `625m`、两座 `262m` 门式主塔（含 `207m` 外挂全透明玻璃观光电梯与山字形「云渡咖啡厅」塔顶）、上下水平风翼稳定板、下层观光廊道、山体隧道锚碇与 V 型喀斯特绝壁峡谷。
-   - 控制台支持昼夜光照、峡谷流动云海与雾气浓度、四车道高速车流密度、夜间桥塔泛光开关、5 大机位切换与镜头距离控制，固定 `2048×2048` 阴影视锥确保切换视角与云海流动时零闪烁且远景清晰。
-5. **金门大桥实时探索 (`/golden-gate`)** *(首页展品 #4)*
+3. **花江峡谷大桥实时探索 (`/huajiang-bridge`)** *(首页展品 #2)*
+   - 真实尺度还原贵州北盘江花江峡谷特大桥：主跨 `1,420m` 钢桁梁悬索桥、全长 `2,890m`、桥面距江面垂直高差 `625m`、两座 `262m` 门式主塔（含 `207m` 外挂全透明玻璃观光电梯与山字形「云渡咖啡厅」塔顶）、上下水平风翼稳定板、下层观光廊道、**`300m` 跨度高空人造水幕瀑布与夜间光影水幕秀**、山体隧道锚碇与 V 型喀斯特绝壁峡谷。
+   - 控制台支持昼夜光照、峡谷流动云海与雾气浓度、四车道高速车流密度、高空人造水幕瀑布开关、夜间桥塔泛光开关、5 大机位切换与镜头距离控制，固定 `2048×2048` 阴影视锥确保切换视角与云海流动时零闪烁且远景清晰。
+4. **金门大桥实时探索 (`/golden-gate`)** *(首页展品 #3)*
    - 还原精细 Art Deco 四级阶梯型国际橙桥塔（含角柱翼肋、门式拱形斜托与索鞍盖板）、抛物线悬索主缆、铸钢索夹与双股平行吊索、带中央隔离栏/观景凸台/弯臂路灯柱的六车道桥面、南塔椭圆防撞围堰、福特堡钢拱与红砖堡垒、马林海岬旋转探照灯塔、恶魔岛及远景旧金山天际线。
    - 六车道双向穿梭车流（带车轮与夜间车灯的轿车/巴士/卡车）、海湾航行货轮/帆船/双层观光渡轮（自带 V 型 Kelvin 尾迹浪花）与海峡盘旋海鸥群。
    - 固定世界空间 `2048×2048` 阴影视锥与波峰上方 `polygonOffset` 浪花着色器，切换机位与调节风浪时阴影与浪花零闪烁。
    - 实时环境控制台支持昼夜时间（滑块+预设）、海雾浓度、海湾风浪强度、车流密度、航船速度、桥塔亮灯与灯塔开关、海湾海鸥开关、5 大机位切换及镜头距离调节。
+5. **上海陆家嘴建筑群 3D 探索 (`/lujiazui`)** *(首页展品 #4)*
+   - 精细建模还原上海浦东陆家嘴核心天际线：东方明珠广播电视塔 (`468m` 三球结构与旋转霓虹灯效)、上海中心大厦 (`632m` `120°` 螺旋塔身)、上海环球金融中心 (`492m` 镂空倒梯形风洞)、金茂大厦 (`420.5m` 13 级密檐塔冠)、国金中心双子塔 (IFC)、震旦国际大楼（幕墙 LED 屏）、花旗大厦、中银大厦、交银金融大厦与明珠环高架天桥，并辅以外滩万国建筑群剪影及黄浦江霓虹游船尾迹。
+   - 提供昼夜时间滑块与预设（晨曦/晴昼/蓝调/夜景）、浦江薄雾、夜景灯光秀开关、5 大机位预设与镜头距离滑块；远景视距下建筑轮廓与玻璃幕墙高光依然清晰锐利。
 
 ### 技术栈
 
@@ -126,17 +126,17 @@ pnpm run release:major
    - Includes the Sun, all 8 planets, **Ceres and a 2,100-asteroid 3D Main Asteroid Belt** orbiting between Mars and Jupiter, plus 12 representative moons (21 focusable bodies total), displaying spin direction, orbital revolution, true axial tilts (e.g., Venus retrograde, Uranus `97.77°` sideways tilt, Triton retrograde orbit).
    - High-resolution up-to-2K planetary textures, tangent-space normal & roughness relief, atmospheric Fresnel rim shells across major worlds, sculpted rocky silhouettes for Phobos/Deimos & asteroids, organic metropolitan night lights on Earth, Saturn’s 2048px multi-band rings (C, B, Cassini Division, A) with planet shadow projection, and detailed lunar crater relief.
    - Supports clicking 3D bodies or projected labels, hierarchical catalog selection, Prev/Next body switching, smooth GSAP relative-offset camera tracking with instant drag takeover, 5 astronomy angles (**Dayside, Terminator, Polar, Nightside, Detail**), simulation toggles (Pause, Speed, Spin, Orbit, Paths, Labels, Asteroid Belt), and a detailed info panel with NASA/JPL sources and display-scale adjustment notes.
-3. **Shanghai Lujiazui Skyline (`/lujiazui`)** *(Homepage Exhibit #2)*
-   - Detailed architectural ensemble of Pudong Lujiazui: Oriental Pearl Tower (`468m`), twisted `120°` Shanghai Tower (`632m`), SWFC (`492m` with open portal), Jin Mao Tower (`420.5m` 13-tier pagoda), IFC Twin Towers, Aurora Plaza LED screen, Citigroup, BOC, BOCOM, and the Mingzhu Circular Skywalk, set along the Huangpu River with Bund heritage silhouettes and animated neon cruise boats.
-   - Controls for Time of Day (`0–24h` + Dawn/Noon/Blue Hour/Night presets), River Haze, Night Light Show toggle, Camera Distance, and 5 scenic viewpoints with crisp far-view clarity.
-4. **Huajiang Grand Canyon Bridge (`/huajiang-bridge`)** *(Homepage Exhibit #3)*
-   - Monumental suspension bridge across Guizhou’s Beipanjiang gorge: `1,420m` main truss span, `2,890m` total length, `625m` deck height above the river, `262m` main portal towers with the `207m` exterior glass sightseeing elevator and summit Cloud Café deck, upper/lower horizontal wind-stabilizing plates, lower skywalk gallery, cliff tunnel anchorages, and sheer V-shaped karst canyon peaks.
-   - Real-time console for Time of Day, Canyon Cloud Sea & Fog, Expressway Traffic, Tower Floodlights, Camera Distance, and 5 presets with stationary `2048×2048` shadows and flicker-free cloud sheets.
-5. **Golden Gate Bridge Explorer (`/golden-gate`)** *(Homepage Exhibit #4)*
+3. **Huajiang Grand Canyon Bridge (`/huajiang-bridge`)** *(Homepage Exhibit #2)*
+   - Monumental suspension bridge across Guizhou’s Beipanjiang gorge: `1,420m` main truss span, `2,890m` total length, `625m` deck height above the river, `262m` main portal towers with the `207m` exterior glass sightseeing elevator and summit Cloud Café deck, upper/lower horizontal wind-stabilizing plates, lower skywalk gallery, **`300m` high-altitude artificial water-curtain waterfall & illuminated night water screen**, cliff tunnel anchorages, and sheer V-shaped karst canyon peaks.
+   - Real-time console for Time of Day, Canyon Cloud Sea & Fog, Expressway Traffic, Water-Curtain Waterfall toggle, Tower Floodlights, Camera Distance, and 5 presets with stationary `2048×2048` shadows and flicker-free cloud sheets.
+4. **Golden Gate Bridge Explorer (`/golden-gate`)** *(Homepage Exhibit #3)*
    - Finely detailed Art Deco stepped International Orange towers (with chamfered pilasters, portal arch brackets, and summit catwalks), catenary main cables with cast-steel clamp collars and twin parallel suspenders, six-lane truss deck with center barrier, sidewalk viewing bays, and curved Art Deco lamp posts, South Pier elliptical fender, Fort Point steel arch & brick bastion, rotating coastal lighthouse beam, Alcatraz Island, and distant SF skyline.
    - Live multi-lane traffic (sedans, buses, trucks), bay vessels (cargo ships, double-deck ferries, sailboats carving Kelvin V-wakes), and circling bay seagulls.
    - Engineered with a stationary world-space shadow frustum and wave-crest-elevated `polygonOffset` wake shaders so **shadows and wakes never flicker** when switching viewpoints or adjusting swell.
    - Expanded Environment Console with Time of Day (`0–24h` + presets), Coastal Fog, Bay Swell & Wind, Traffic Density, Vessel Cruise Speed, Tower Floodlights & Beacon toggle, Circling Bay Gulls toggle, Camera Distance, and 5 scenic presets.
+5. **Shanghai Lujiazui Skyline (`/lujiazui`)** *(Homepage Exhibit #4)*
+   - Detailed architectural ensemble of Pudong Lujiazui: Oriental Pearl Tower (`468m`), twisted `120°` Shanghai Tower (`632m`), SWFC (`492m` with open portal), Jin Mao Tower (`420.5m` 13-tier pagoda), IFC Twin Towers, Aurora Plaza LED screen, Citigroup, BOC, BOCOM, and the Mingzhu Circular Skywalk, set along the Huangpu River with Bund heritage silhouettes and animated neon cruise boats.
+   - Controls for Time of Day (`0–24h` + Dawn/Noon/Blue Hour/Night presets), River Haze, Night Light Show toggle, Camera Distance, and 5 scenic viewpoints with crisp far-view clarity.
 
 ### Tech Stack
 

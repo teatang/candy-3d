@@ -47,6 +47,9 @@ let deckLampMat: THREE.MeshBasicMaterial | null = null
 let towerFloodMat: THREE.MeshStandardMaterial | null = null
 let beaconMat: THREE.MeshBasicMaterial | null = null
 let tunnelPortalMat: THREE.MeshBasicMaterial | null = null
+let waterfallGroup: THREE.Group | null = null
+const waterfallMats: THREE.ShaderMaterial[] = []
+let waterfallSplashMat: THREE.ShaderMaterial | null = null
 
 const MAIN_HALF_SPAN = 710
 const APPROACH_END_X = 1155
@@ -634,6 +637,207 @@ function buildBridgeLightingAndLift(parent: THREE.Group) {
   parent.add(glassLiftCabin)
 }
 
+/**
+ * 构建主跨下方 300m 跨度世界最高人造水幕瀑布与江面水花喷雾（支持昼夜光影水幕与一键开关）
+ */
+function buildWaterCurtainWaterfall(parent: THREE.Group) {
+  waterfallGroup = new THREE.Group()
+
+  // 1. 桥底中央 300m 输水喷淋总管与高空喷头阵列
+  const pipeMat = new THREE.MeshStandardMaterial({
+    color: '#cbd5e1',
+    metalness: 0.55,
+    roughness: 0.35,
+  })
+  const pipeGeo = new THREE.CylinderGeometry(0.42, 0.42, 304, 10)
+  pipeGeo.rotateZ(Math.PI / 2)
+
+  const nozzleGeo = new THREE.CylinderGeometry(0.24, 0.16, 1.3, 6)
+  const nozzleCountPerSide = 61
+  const nozzleInst = new THREE.InstancedMesh(nozzleGeo, pipeMat, nozzleCountPerSide * 2)
+  const dummy = new THREE.Object3D()
+  let nIdx = 0
+
+  for (const zSide of [-14.8, 14.8]) {
+    const pipe = new THREE.Mesh(pipeGeo, pipeMat)
+    pipe.position.set(0, 618.2, zSide)
+    waterfallGroup.add(pipe)
+
+    for (let k = 0; k < nozzleCountPerSide; k++) {
+      const nx = -150 + k * 5
+      dummy.position.set(nx, 617.3, zSide)
+      dummy.updateMatrix()
+      nozzleInst.setMatrixAt(nIdx++, dummy.matrix)
+    }
+  }
+  nozzleInst.instanceMatrix.needsUpdate = true
+  waterfallGroup.add(nozzleInst)
+
+  // 2. 双侧高空倾泻水幕着色器片层（x=-150..+150，高 617m 直落北盘江面）
+  for (const side of [-1, 1] as const) {
+    const curtainGeo = new THREE.PlaneGeometry(300, 617, 56, 56)
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uSide: { value: side },
+        uDayFactor: { value: 0.8 },
+        uLightShow: { value: 1.0 },
+      },
+      vertexShader: `
+        uniform float uTime;
+        uniform float uSide;
+        varying vec2 vUv;
+        varying float vFallT;
+        void main() {
+          vUv = uv;
+          float fallT = clamp(1.0 - uv.y, 0.0, 1.0);
+          vFallT = fallT;
+          vec3 pos = position;
+          // 随高度收束汇聚进峡谷狭窄河槽（±150m 顶宽 -> ±74m 落水区），避免水幕边角切入两岸斜坡
+          pos.x *= mix(1.0, 0.50, pow(fallT, 1.15));
+          // 高空水帘抛物外飘与峡谷气流微摆
+          pos.z += uSide * (fallT * 8.0 + pow(fallT, 1.85) * 11.0);
+          pos.z += sin(position.x * 0.05 + fallT * 7.5 - uTime * 2.2) * fallT * 3.8;
+          vec4 wp = modelMatrix * vec4(pos, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uDayFactor;
+        uniform float uLightShow;
+        varying vec2 vUv;
+        varying float vFallT;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbm(vec2 p) {
+          float s = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 3; i++) {
+            s += a * noise(p);
+            p *= 2.08;
+            a *= 0.5;
+          }
+          return s;
+        }
+
+        void main() {
+          // 喷嘴处呈现分束射流，下落过程中逐步雾化融合为白练水幕
+          float jetColumns = cos(vUv.x * 190.0) * 0.5 + 0.5;
+          float streamMerge = mix(0.35 + 0.65 * jetColumns, 1.0, smoothstep(0.01, 0.16, vFallT));
+
+          float flowCoarse = fbm(vec2(vUv.x * 24.0, vUv.y * 7.5 + uTime * 1.45));
+          float flowFine = fbm(vec2(vUv.x * 62.0 + 4.3, vUv.y * 18.0 + uTime * 2.6));
+          float filaments = clamp(flowCoarse * 0.62 + flowFine * 0.48, 0.0, 1.0);
+
+          float edgeX = smoothstep(0.0, 0.11, vUv.x) * smoothstep(1.0, 0.89, vUv.x);
+          float topFade = smoothstep(0.0, 0.018, vFallT);
+          float bottomMist = 1.0 - smoothstep(0.62, 1.0, vFallT) * 0.55;
+
+          float alpha = filaments * streamMerge * edgeX * topFade * bottomMist * 0.78;
+          if (alpha < 0.02) discard;
+
+          // 白昼高对比冰川白水雾 + 阳光微弱虹彩，夜间开启绚丽激光水幕色彩投影
+          vec3 dayWater = mix(vec3(0.76, 0.92, 0.99), vec3(0.98, 0.99, 1.0), flowFine);
+          vec3 rainbowTint = vec3(
+            0.5 + 0.5 * sin(vUv.x * 9.0 + vFallT * 4.0 - uTime * 0.7),
+            0.5 + 0.5 * sin(vUv.x * 9.0 + vFallT * 4.0 - uTime * 0.7 + 2.09),
+            0.5 + 0.5 * sin(vUv.x * 9.0 + vFallT * 4.0 - uTime * 0.7 + 4.18)
+          );
+          vec3 nightWater = mix(vec3(0.18, 0.58, 0.85), rainbowTint * 1.25, uLightShow * 0.82);
+
+          vec3 col = mix(nightWater, dayWater + rainbowTint * 0.08, uDayFactor);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    })
+
+    const sheet = new THREE.Mesh(curtainGeo, mat)
+    sheet.position.set(0, 309.5, side * 14.9)
+    sheet.renderOrder = 6
+    waterfallGroup.add(sheet)
+    waterfallMats.push(mat)
+  }
+
+  // 3. 江面激浪白沫与谷底氤氲水雾团（尺寸贴合 ±74m 河槽宽度并留余量柔化，elevated above y=0 + polygonOffset 防闪烁）
+  const splashGeo = new THREE.PlaneGeometry(195, 82, 16, 16)
+  splashGeo.rotateX(-Math.PI / 2)
+  waterfallSplashMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    uniforms: {
+      uTime: { value: 0 },
+      uDayFactor: { value: 0.8 },
+      uLightShow: { value: 1.0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uDayFactor;
+      uniform float uLightShow;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+
+      void main() {
+        vec2 centered = (vUv - 0.5) * 2.0;
+        float dist = length(vec2(centered.x * 0.9, centered.y * 1.15));
+        float n = noise(vUv * vec2(14.0, 6.0) + vec2(0.0, uTime * 0.9)) * 0.65
+                + noise(vUv * vec2(28.0, 12.0) - vec2(uTime * 0.6, 0.0)) * 0.35;
+        float radial = 1.0 - smoothstep(0.18, 0.95, dist + (n - 0.5) * 0.25);
+        float alpha = radial * 0.72;
+        if (alpha < 0.02) discard;
+
+        vec3 dayFoam = vec3(0.95, 0.98, 1.0);
+        vec3 nightFoam = mix(vec3(0.25, 0.65, 0.85), vec3(0.45, 0.92, 0.98), uLightShow);
+        gl_FragColor = vec4(mix(nightFoam, dayFoam, uDayFactor), alpha);
+      }
+    `,
+  })
+  const splashMesh = new THREE.Mesh(splashGeo, waterfallSplashMat)
+  splashMesh.position.set(0, 1.6, 0)
+  splashMesh.renderOrder = 7
+  waterfallGroup.add(splashMesh)
+
+  waterfallGroup.visible = huajiangStore.waterfallEnabled
+  parent.add(waterfallGroup)
+}
+
 async function assembleBridgeFromKit(parent: THREE.Group) {
   const gltf = await loadCompressedGLB('models/huajiang-kit.glb', renderer ?? undefined)
   const root = gltf.scene
@@ -878,6 +1082,15 @@ function updateAtmosphere() {
     v.headMat.color.setScalar(lampFactor)
     v.tailMat.color.setRGB(lampFactor, 0.12 * lampFactor, 0.12 * lampFactor)
   }
+
+  for (const wMat of waterfallMats) {
+    wMat.uniforms.uDayFactor.value = dayFactor
+    wMat.uniforms.uLightShow.value = lightsOn ? 1.0 : 0.15
+  }
+  if (waterfallSplashMat) {
+    waterfallSplashMat.uniforms.uDayFactor.value = dayFactor
+    waterfallSplashMat.uniforms.uLightShow.value = lightsOn ? 1.0 : 0.15
+  }
 }
 
 function updateVehicleDensity() {
@@ -902,6 +1115,13 @@ watch(
 watch(
   () => huajiangStore.trafficDensity,
   () => updateVehicleDensity(),
+)
+
+watch(
+  () => huajiangStore.waterfallEnabled,
+  (enabled) => {
+    if (waterfallGroup) waterfallGroup.visible = enabled
+  },
 )
 
 watch(
@@ -943,6 +1163,7 @@ onMounted(async () => {
       await assembleBridgeFromKit(rootGroup.value)
       buildSuspensionCables(rootGroup.value)
       buildBridgeLightingAndLift(rootGroup.value)
+      buildWaterCurtainWaterfall(rootGroup.value)
       updateVehicleDensity()
       updateAtmosphere()
     }
@@ -959,6 +1180,14 @@ onBeforeRender(({ elapsed, delta }) => {
   for (const mat of cloudLayers) {
     if (!huajiangStore.isPaused) {
       mat.uniforms.uTime.value = elapsed
+    }
+  }
+  if (!huajiangStore.isPaused && huajiangStore.waterfallEnabled) {
+    for (const wMat of waterfallMats) {
+      wMat.uniforms.uTime.value = elapsed
+    }
+    if (waterfallSplashMat) {
+      waterfallSplashMat.uniforms.uTime.value = elapsed
     }
   }
 
@@ -984,8 +1213,11 @@ onBeforeRender(({ elapsed, delta }) => {
 onUnmounted(() => {
   vehicles.length = 0
   cloudLayers.length = 0
+  waterfallMats.length = 0
   skyShaderMat = null
   riverShaderMat = null
+  waterfallSplashMat = null
+  waterfallGroup = null
   sceneFog = null
   glassLiftCabin = null
   cafeGlowMat = null

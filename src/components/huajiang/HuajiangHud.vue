@@ -4,6 +4,7 @@ import {
   Camera,
   Car,
   CloudFog,
+  Droplets,
   Lightbulb,
   Mountain,
   Pause,
@@ -223,8 +224,8 @@ const currentPresetLabel = computed(() => {
           />
         </div>
 
-        <!-- 夜间桥塔泛光与电梯亮灯开关 -->
-        <div class="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-xs">
+        <!-- 夜间桥塔泛光与电梯亮灯开关 + 高空人造水幕瀑布开关 -->
+        <div class="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-xs space-y-2.5">
           <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <span class="flex items-center gap-1.5 text-zinc-200">
               <Lightbulb class="h-3.5 w-3.5 text-amber-300" />
@@ -233,6 +234,16 @@ const currentPresetLabel = computed(() => {
             <Switch
               v-model="huajiangStore.lightsEnabled"
               :aria-label="localeStore.t.huajiang.lightsLabel"
+            />
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span class="flex items-center gap-1.5 text-zinc-200">
+              <Droplets class="h-3.5 w-3.5 text-cyan-300" />
+              {{ localeStore.t.huajiang.waterfallLabel }}
+            </span>
+            <Switch
+              v-model="huajiangStore.waterfallEnabled"
+              :aria-label="localeStore.t.huajiang.waterfallLabel"
             />
           </label>
         </div>

@@ -14,6 +14,8 @@ export const useHuajiangStore = defineStore('huajiang', () => {
   const trafficDensity = ref(65)
   /** 夜间桥塔泛光、航标与车灯开关 */
   const lightsEnabled = ref(true)
+  /** 桥底 300m 高空人造水幕瀑布开关 */
+  const waterfallEnabled = ref(true)
   /** 当前激活的机位预设 ID */
   const activePresetId = ref<string>('panorama')
   /** 当前镜头到目标点的距离（米） */
@@ -38,6 +40,7 @@ export const useHuajiangStore = defineStore('huajiang', () => {
     fogDensity,
     trafficDensity,
     lightsEnabled,
+    waterfallEnabled,
     activePresetId,
     cameraDistance,
     isPaused,
