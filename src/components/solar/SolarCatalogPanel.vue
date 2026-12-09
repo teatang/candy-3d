@@ -3,17 +3,18 @@ import { computed } from 'vue'
 import { ChevronLeft, ChevronRight, ListTree, Orbit, Sparkles, Sun } from 'lucide-vue-next'
 import { CELESTIAL_BODIES } from '@/data/solarSystemData'
 import { useSolarStore } from '@/stores/solar'
+import { useLocaleStore } from '@/stores/locale'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 
 /**
- * 太阳系天体目录侧边栏
+ * 太阳系天体目录侧边栏（支持中英文）
  * 支持太阳、八大行星及其卫星分级选择与「上一颗 / 下一颗」快速切换
  */
 const solarStore = useSolarStore()
+const localeStore = useLocaleStore()
 
-// 将卫星聚合到所属行星下展示，目录结构一目了然
 const catalogTree = computed(() => {
   const primaries = CELESTIAL_BODIES.filter((b) => b.category !== 'moon')
   return primaries.map((body) => ({
@@ -24,25 +25,27 @@ const catalogTree = computed(() => {
 </script>
 
 <template>
-  <Card
-    class="flex flex-col overflow-hidden p-3.5"
-  >
+  <Card class="flex flex-col overflow-hidden p-3.5">
     <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
       <div class="flex items-center gap-2">
         <ListTree class="h-4 w-4 text-sky-400" />
-        <span class="text-xs font-bold tracking-wide text-white">天体目录</span>
+        <span class="text-xs font-bold tracking-wide text-white">
+          {{ localeStore.t.solar.catalogTitle }}
+        </span>
       </div>
-      <Badge variant="secondary">{{ CELESTIAL_BODIES.length }} 颗天体</Badge>
+      <Badge variant="secondary">
+        {{ CELESTIAL_BODIES.length }} {{ localeStore.t.solar.bodiesCountUnit }}
+      </Badge>
     </div>
 
     <!-- 上一颗 / 下一颗快速切换 -->
     <div class="mt-2.5 grid grid-cols-2 gap-1.5">
       <Button variant="secondary" size="sm" class="text-xs" @click="solarStore.prevBody()">
         <ChevronLeft class="h-3.5 w-3.5" />
-        上一颗
+        {{ localeStore.t.solar.prevBody }}
       </Button>
       <Button variant="secondary" size="sm" class="text-xs" @click="solarStore.nextBody()">
-        下一颗
+        {{ localeStore.t.solar.nextBody }}
         <ChevronRight class="h-3.5 w-3.5" />
       </Button>
     </div>
@@ -67,9 +70,11 @@ const catalogTree = computed(() => {
               class="h-2.5 w-2.5 rounded-full shadow-sm"
               :style="{ backgroundColor: group.body.color }"
             />
-            {{ group.body.name }}
+            {{ localeStore.isZh ? group.body.name : group.body.enName }}
           </span>
-          <span class="text-[10px] text-zinc-400">{{ group.body.enName }}</span>
+          <span class="text-[10px] text-zinc-400">
+            {{ localeStore.isZh ? group.body.enName : group.body.name }}
+          </span>
         </button>
 
         <!-- 下属卫星 -->
@@ -88,7 +93,7 @@ const catalogTree = computed(() => {
           >
             <span class="flex items-center gap-1.5">
               <Orbit class="h-2.5 w-2.5 opacity-70" />
-              {{ moon.name }}
+              {{ localeStore.isZh ? moon.name : moon.enName }}
             </span>
             <Sparkles
               v-if="solarStore.selectedBodyId === moon.id"

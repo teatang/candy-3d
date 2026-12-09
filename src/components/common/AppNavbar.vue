@@ -1,25 +1,45 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Compass, Eye, EyeOff, Globe, Home, Menu, Sparkles, X } from 'lucide-vue-next'
+import { Compass, Eye, EyeOff, Globe, Home, Languages, Menu, Sparkles, X } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
+import { useLocaleStore } from '@/stores/locale'
 import Button from '@/components/ui/Button.vue'
 
 /**
  * Candy 3D 全局顶部悬浮导航栏
- * - 自适应桌面与移动端尺寸（窄屏自动切换抽屉菜单）
- * - 3D 探索页提供一键隐藏/恢复 HUD 面板开关
+ * - 支持全站中英文一键切换（中文 / EN）
+ * - 自适应桌面与移动端尺寸（窄屏自动折叠抽屉）
+ * - 3D 探索页提供一键隐藏/恢复 HUD 面板按钮
  */
 const route = useRoute()
 const appStore = useAppStore()
+const localeStore = useLocaleStore()
 
 const isScenePage = computed(() => route.name === 'golden-gate' || route.name === 'solar-system')
 
-const navLinks = [
-  { name: 'home', label: '首页展厅', to: '/', icon: Home },
-  { name: 'golden-gate', label: '金门大桥', to: '/golden-gate', icon: Compass },
-  { name: 'solar-system', label: '交互太阳系', to: '/solar-system', icon: Globe },
-]
+const navLinks = computed(() => [
+  { name: 'home', label: localeStore.t.nav.home, to: '/', icon: Home },
+  { name: 'golden-gate', label: localeStore.t.nav.goldenGate, to: '/golden-gate', icon: Compass },
+  { name: 'solar-system', label: localeStore.t.nav.solarSystem, to: '/solar-system', icon: Globe },
+])
+
+// 语言或路由切换时同步刷新浏览器标签标题
+watch(
+  () => [route.name, localeStore.locale],
+  () => {
+    if (typeof document === 'undefined') return
+    const titles = localeStore.t.pageTitles
+    if (route.name === 'golden-gate') {
+      document.title = titles.goldenGate
+    } else if (route.name === 'solar-system') {
+      document.title = titles.solarSystem
+    } else {
+      document.title = titles.home
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -42,17 +62,19 @@ const navLinks = [
         </div>
         <div class="leading-tight">
           <div class="flex items-center gap-1.5">
-            <span class="text-sm font-bold tracking-wide text-white sm:text-base">Candy 3D</span>
+            <span class="text-sm font-bold tracking-wide text-white sm:text-base">
+              {{ localeStore.t.brand.name }}
+            </span>
             <span class="hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-pink-200 sm:inline">
-              糖果3D模型
+              {{ localeStore.t.brand.cnTag }}
             </span>
           </div>
-          <p class="hidden text-[10px] text-zinc-400 md:block">Real-Time WebGL 3D Gallery</p>
+          <p class="hidden text-[10px] text-zinc-400 md:block">{{ localeStore.t.brand.tagline }}</p>
         </div>
       </RouterLink>
 
       <!-- 桌面导航链接 -->
-      <nav class="hidden items-center gap-1 md:flex" aria-label="主导航">
+      <nav class="hidden items-center gap-1 md:flex" aria-label="Main navigation">
         <RouterLink
           v-for="item in navLinks"
           :key="item.name"
@@ -69,26 +91,39 @@ const navLinks = [
         </RouterLink>
       </nav>
 
-      <!-- 右侧操作区 -->
+      <!-- 右侧操作区：中英文切换 + HUD 开关 + 移动端菜单 -->
       <div class="flex items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="sm"
+          class="h-8 px-2.5 text-xs font-semibold"
+          :title="localeStore.t.nav.langSwitchTitle"
+          @click="localeStore.toggleLocale()"
+        >
+          <Languages class="h-3.5 w-3.5 text-sky-300" />
+          <span>{{ localeStore.t.nav.langSwitch }}</span>
+        </Button>
+
         <Button
           v-if="isScenePage"
           variant="secondary"
           size="sm"
-          class="text-xs"
-          :title="appStore.hudVisible ? '隐藏控制面板 (快捷键 H)' : '显示控制面板 (快捷键 H)'"
+          class="h-8 text-xs"
+          :title="appStore.hudVisible ? localeStore.t.nav.hideHudTitle : localeStore.t.nav.showHudTitle"
           @click="appStore.toggleHud()"
         >
           <component :is="appStore.hudVisible ? EyeOff : Eye" class="h-3.5 w-3.5" />
-          <span class="hidden sm:inline">{{ appStore.hudVisible ? '隐藏面板' : '显示面板' }}</span>
+          <span class="hidden sm:inline">
+            {{ appStore.hudVisible ? localeStore.t.nav.hideHud : localeStore.t.nav.showHud }}
+          </span>
         </Button>
 
         <!-- 移动端汉堡按钮 -->
         <Button
           variant="ghost"
           size="icon"
-          class="md:hidden"
-          aria-label="切换导航菜单"
+          class="h-8 w-8 md:hidden"
+          :aria-label="localeStore.t.nav.menuAria"
           @click="appStore.mobileMenuOpen = !appStore.mobileMenuOpen"
         >
           <component :is="appStore.mobileMenuOpen ? X : Menu" class="h-5 w-5" />

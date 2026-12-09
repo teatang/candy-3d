@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { ProjectedLabel } from '@/components/solar/SolarSystemScene.vue'
 import { useSolarStore } from '@/stores/solar'
+import { useLocaleStore } from '@/stores/locale'
 
 /**
- * 3D 屏幕投影天体浮动标签层
+ * 3D 屏幕投影天体浮动标签层（支持中英文）
  * 支持直接点击标签锁定对应天体，位置每帧随 3D 相机投影平滑更新
  */
 defineProps<{
@@ -11,6 +12,7 @@ defineProps<{
 }>()
 
 const solarStore = useSolarStore()
+const localeStore = useLocaleStore()
 </script>
 
 <template>
@@ -34,7 +36,7 @@ const solarStore = useSolarStore()
           class="h-1.5 w-1.5 rounded-full"
           :style="{ backgroundColor: item.color }"
         />
-        {{ item.name }}
+        {{ localeStore.isZh ? item.name : item.enName }}
       </span>
     </button>
   </div>

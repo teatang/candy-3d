@@ -13,6 +13,7 @@ import {
 } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
 import { useBridgeStore } from '@/stores/bridge'
+import { useLocaleStore } from '@/stores/locale'
 import { BRIDGE_CAMERA_PRESETS, BRIDGE_TIME_PRESETS } from '@/data/bridgePresets'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -21,7 +22,7 @@ import Separator from '@/components/ui/Separator.vue'
 import Slider from '@/components/ui/Slider.vue'
 
 /**
- * 金门大桥实时控制 HUD 面板
+ * 金门大桥实时控制 HUD 面板（支持中英文）
  * - 支持昼夜时间滑块与预设（晨曦/晴昼/日落/夜色）
  * - 支持海雾浓度、车流密度调节与播放暂停
  * - 支持 5 大机位快速切换及镜头距离无级调节
@@ -34,11 +35,18 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const bridgeStore = useBridgeStore()
+const localeStore = useLocaleStore()
 
 const formattedTime = computed(() => {
   const h = Math.floor(bridgeStore.timeOfDay) % 24
   const m = Math.round((bridgeStore.timeOfDay - Math.floor(bridgeStore.timeOfDay)) * 60) % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+})
+
+const currentPresetLabel = computed(() => {
+  const preset = bridgeStore.currentPreset
+  if (!preset) return localeStore.t.bridge.freeExploring
+  return localeStore.isZh ? preset.label : preset.labelEn
 })
 </script>
 
@@ -52,9 +60,9 @@ const formattedTime = computed(() => {
     >
       <Compass class="h-4 w-4 text-orange-400" />
       <div>
-        <h1 class="text-sm font-bold text-white leading-none">金门大桥 · Golden Gate Bridge</h1>
+        <h1 class="text-sm font-bold text-white leading-none">{{ localeStore.t.bridge.title }}</h1>
         <p class="mt-1 text-[11px] text-zinc-400">
-          主跨 1280m · Art Deco 桥塔 · 旧金山海湾实时生态
+          {{ localeStore.t.bridge.subtitle }}
         </p>
       </div>
     </div>
@@ -77,24 +85,24 @@ const formattedTime = computed(() => {
         <!-- 面板头部 -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <Badge variant="amber">实时环境控制台</Badge>
+            <Badge variant="amber">{{ localeStore.t.bridge.panelBadge }}</Badge>
           </div>
           <div class="flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
               class="h-7 px-2 text-xs"
-              :title="bridgeStore.isPaused ? '继续车流与船只 (Space)' : '暂停动态 (Space)'"
+              :title="localeStore.t.bridge.pauseTip"
               @click="bridgeStore.isPaused = !bridgeStore.isPaused"
             >
               <component :is="bridgeStore.isPaused ? Play : Pause" class="h-3.5 w-3.5" />
-              {{ bridgeStore.isPaused ? '继续' : '暂停' }}
+              {{ bridgeStore.isPaused ? localeStore.t.bridge.resume : localeStore.t.bridge.pause }}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               class="h-7 px-2 text-xs"
-              title="重置默认全景 (R)"
+              :title="localeStore.t.bridge.resetTip"
               @click="emit('selectPreset', 'panorama')"
             >
               <RotateCcw class="h-3.5 w-3.5" />
@@ -107,10 +115,10 @@ const formattedTime = computed(() => {
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <Camera class="h-3.5 w-3.5 text-pink-400" />
-              机位预设
+              {{ localeStore.t.bridge.presetsTitle }}
             </span>
             <span class="text-[11px] text-zinc-400">
-              {{ bridgeStore.currentPreset?.label ?? '自由探索中' }}
+              {{ currentPresetLabel }}
             </span>
           </div>
           <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-2">
@@ -118,6 +126,7 @@ const formattedTime = computed(() => {
               v-for="preset in BRIDGE_CAMERA_PRESETS"
               :key="preset.id"
               type="button"
+              :title="localeStore.isZh ? preset.description : preset.descriptionEn"
               class="flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left text-xs transition-all cursor-pointer"
               :class="
                 bridgeStore.activePresetId === preset.id
@@ -126,7 +135,9 @@ const formattedTime = computed(() => {
               "
               @click="emit('selectPreset', preset.id)"
             >
-              <span class="truncate font-medium">{{ preset.label }}</span>
+              <span class="truncate font-medium">
+                {{ localeStore.isZh ? preset.label : preset.labelEn }}
+              </span>
               <kbd class="hidden rounded bg-black/40 px-1 text-[10px] text-zinc-400 sm:inline">
                 {{ preset.shortcut }}
               </kbd>
@@ -141,7 +152,7 @@ const formattedTime = computed(() => {
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <ZoomIn class="h-3.5 w-3.5 text-sky-400" />
-              镜头距离
+              {{ localeStore.t.bridge.cameraDistance }}
             </span>
             <span class="font-mono text-sky-300">{{ bridgeStore.cameraDistance }} m</span>
           </div>
@@ -150,7 +161,7 @@ const formattedTime = computed(() => {
             :min="50"
             :max="3400"
             :step="20"
-            aria-label="镜头距离"
+            :aria-label="localeStore.t.bridge.cameraDistance"
             @update:model-value="(v) => emit('changeDistance', v)"
           />
         </div>
@@ -160,7 +171,7 @@ const formattedTime = computed(() => {
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <SunMedium class="h-3.5 w-3.5 text-amber-400" />
-              昼夜时间
+              {{ localeStore.t.bridge.timeOfDay }}
             </span>
             <span class="font-mono text-amber-300">{{ formattedTime }}</span>
           </div>
@@ -169,7 +180,7 @@ const formattedTime = computed(() => {
             :min="0"
             :max="24"
             :step="0.1"
-            aria-label="昼夜时间"
+            :aria-label="localeStore.t.bridge.timeOfDay"
           />
           <div class="grid grid-cols-4 gap-1.5">
             <button
@@ -184,7 +195,7 @@ const formattedTime = computed(() => {
               "
               @click="bridgeStore.timeOfDay = tp.hour"
             >
-              {{ tp.label }}
+              {{ localeStore.isZh ? tp.label : tp.labelEn }}
             </button>
           </div>
         </div>
@@ -194,7 +205,7 @@ const formattedTime = computed(() => {
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <CloudFog class="h-3.5 w-3.5 text-slate-300" />
-              旧金山海雾 (Karl)
+              {{ localeStore.t.bridge.fogLabel }}
             </span>
             <span class="font-mono text-zinc-300">{{ bridgeStore.fogDensity }}%</span>
           </div>
@@ -203,7 +214,7 @@ const formattedTime = computed(() => {
             :min="0"
             :max="100"
             :step="1"
-            aria-label="海雾浓度"
+            :aria-label="localeStore.t.bridge.fogLabel"
           />
         </div>
 
@@ -212,7 +223,7 @@ const formattedTime = computed(() => {
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1.5 font-medium text-zinc-200">
               <Car class="h-3.5 w-3.5 text-emerald-400" />
-              桥面车流密度
+              {{ localeStore.t.bridge.trafficLabel }}
             </span>
             <span class="font-mono text-emerald-300">{{ bridgeStore.trafficDensity }}%</span>
           </div>
@@ -221,13 +232,12 @@ const formattedTime = computed(() => {
             :min="0"
             :max="100"
             :step="2"
-            aria-label="车流密度"
+            :aria-label="localeStore.t.bridge.trafficLabel"
           />
         </div>
 
         <div class="rounded-xl bg-white/5 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
-          操作提示：拖拽旋转、滚轮/双指缩放；按键 <kbd class="text-zinc-200">1-5</kbd> 切换机位、
-          <kbd class="text-zinc-200">Space</kbd> 暂停、<kbd class="text-zinc-200">H</kbd> 隐藏面板。
+          {{ localeStore.t.bridge.controlsHint }}
         </div>
       </div>
     </Card>

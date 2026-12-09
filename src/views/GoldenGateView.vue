@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { TresCanvas } from '@tresjs/core'
 import { useAppStore } from '@/stores/app'
 import { useBridgeStore } from '@/stores/bridge'
+import { useLocaleStore } from '@/stores/locale'
 import { BRIDGE_CAMERA_PRESETS } from '@/data/bridgePresets'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import GoldenGateScene from '@/components/bridge/GoldenGateScene.vue'
@@ -14,6 +15,7 @@ import BridgeHud from '@/components/bridge/BridgeHud.vue'
  */
 const appStore = useAppStore()
 const bridgeStore = useBridgeStore()
+const localeStore = useLocaleStore()
 const sceneRef = ref<InstanceType<typeof GoldenGateScene> | null>(null)
 
 function handleSelectPreset(id: string) {
@@ -65,7 +67,7 @@ useKeyboardShortcuts((e) => {
       <div
         class="h-10 w-10 animate-spin rounded-full border-2 border-orange-400 border-t-transparent"
       />
-      <p class="mt-3 text-sm font-medium text-zinc-200">正在加载金门大桥 Draco + KTX2 模型资产...</p>
+      <p class="mt-3 text-sm font-medium text-zinc-200">{{ localeStore.t.bridge.loading }}</p>
     </div>
 
     <BridgeHud

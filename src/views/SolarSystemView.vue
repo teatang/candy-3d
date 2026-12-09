@@ -4,6 +4,7 @@ import { Info, ListTree } from 'lucide-vue-next'
 import { TresCanvas } from '@tresjs/core'
 import { useAppStore } from '@/stores/app'
 import { useSolarStore } from '@/stores/solar'
+import { useLocaleStore } from '@/stores/locale'
 import { SOLAR_VIEW_MODES } from '@/data/solarSystemData'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import SolarSystemScene, { type ProjectedLabel } from '@/components/solar/SolarSystemScene.vue'
@@ -19,6 +20,7 @@ import Button from '@/components/ui/Button.vue'
  */
 const appStore = useAppStore()
 const solarStore = useSolarStore()
+const localeStore = useLocaleStore()
 const sceneRef = ref<InstanceType<typeof SolarSystemScene> | null>(null)
 const projectedLabels = ref<ProjectedLabel[]>([])
 
@@ -82,7 +84,7 @@ useKeyboardShortcuts((e) => {
       <div
         class="h-10 w-10 animate-spin rounded-full border-2 border-sky-400 border-t-transparent"
       />
-      <p class="mt-3 text-sm font-medium text-zinc-200">正在加载太阳系 KTX2 天体纹理资产...</p>
+      <p class="mt-3 text-sm font-medium text-zinc-200">{{ localeStore.t.solar.loading }}</p>
     </div>
 
     <!-- HUD 面板层 -->
@@ -101,7 +103,7 @@ useKeyboardShortcuts((e) => {
           "
         >
           <ListTree class="h-3.5 w-3.5 text-sky-400" />
-          目录
+          {{ localeStore.t.solar.mobileCatalogBtn }}
         </Button>
         <Button
           variant="secondary"
@@ -115,7 +117,7 @@ useKeyboardShortcuts((e) => {
           "
         >
           <Info class="h-3.5 w-3.5 text-pink-400" />
-          天体详情
+          {{ localeStore.t.solar.mobileInfoBtn }}
         </Button>
       </div>
 
@@ -144,7 +146,7 @@ useKeyboardShortcuts((e) => {
           @click="solarStore.catalogOpen = true"
         >
           <ListTree class="h-3.5 w-3.5" />
-          展开目录
+          {{ localeStore.t.solar.expandCatalog }}
         </Button>
       </div>
 
