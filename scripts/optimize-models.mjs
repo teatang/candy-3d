@@ -61,13 +61,38 @@ for (const file of files) {
   console.log(`[optimize-models] 正在压缩 ${file} ...`)
   const doc = await io.read(inputPath)
 
-  // 执行去重、裁剪、KTX2 贴图压缩以及 Draco 几何压缩
+  // 执行去重、裁剪、法线贴图高精度 UASTC KTX2 压缩、色彩贴图 ETC1S KTX2 压缩以及 Draco 几何压缩
   await doc.transform(
     dedup(),
     prune(),
     ktx2({
+      pattern: /Normal/i,
+      isUASTC: true,
+      needSupercompression: true,
+      uastcLDRQualityLevel: 1,
+      enableRDO: true,
+      rdoQualityLevel: 2.2,
+      isNormalMap: true,
+      isPerceptual: false,
+      isSetKTX2SRGBTransferFunc: false,
+      generateMipmap: true,
+      enableDebug: false,
+      imageDecoder: decodeImageToRGBA,
+    }),
+    ktx2({
+      pattern: /Rough/i,
       isUASTC: false,
-      qualityLevel: 230,
+      qualityLevel: 220,
+      isNormalMap: false,
+      isPerceptual: false,
+      isSetKTX2SRGBTransferFunc: false,
+      generateMipmap: true,
+      enableDebug: false,
+      imageDecoder: decodeImageToRGBA,
+    }),
+    ktx2({
+      isUASTC: false,
+      qualityLevel: 235,
       generateMipmap: true,
       enableDebug: false,
       imageDecoder: decodeImageToRGBA,

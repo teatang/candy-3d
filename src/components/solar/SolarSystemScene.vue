@@ -281,19 +281,23 @@ function createSunMaterials(sunTex?: THREE.Texture) {
 }
 
 /**
- * 构建地球昼夜双贴图、山脊凹凸法线扰动、晨昏线瑞利散射、动态云层与大气光晕着色器
+ * 构建地球昼夜双贴图、切线空间地形法线（大洋/平原/山脉立体阴影）、粗糙度高光与云层大气着色器
  */
 function createEarthMaterials(
   dayTex?: THREE.Texture,
   nightTex?: THREE.Texture,
   cloudTex?: THREE.Texture,
-  bumpTex?: THREE.Texture,
+  normalTex?: THREE.Texture,
+  roughTex?: THREE.Texture,
 ) {
   earthSurfaceMat = new THREE.ShaderMaterial({
     uniforms: {
       uDayTex: { value: dayTex ?? null },
       uNightTex: { value: nightTex ?? null },
-      uBumpTex: { value: bumpTex ?? null },
+      uNormalTex: { value: normalTex ?? null },
+      uRoughTex: { value: roughTex ?? null },
+      uHasNormal: { value: normalTex ? 1.0 : 0.0 },
+      uHasRough: { value: roughTex ? 1.0 : 0.0 },
       uSunPos: { value: new THREE.Vector3(0, 0, 0) },
     },
     vertexShader: `
@@ -311,7 +315,10 @@ function createEarthMaterials(
     fragmentShader: `
       uniform sampler2D uDayTex;
       uniform sampler2D uNightTex;
-      uniform sampler2D uBumpTex;
+      uniform sampler2D uNormalTex;
+      uniform sampler2D uRoughTex;
+      uniform float uHasNormal;
+      uniform float uHasRough;
       uniform vec3 uSunPos;
       varying vec2 vUv;
       varying vec3 vNormalW;
@@ -322,33 +329,33 @@ function createEarthMaterials(
         vec3 L = normalize(uSunPos - vWorldPos);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        // 基于高度图导数微扰陆地山脉法线，在晨昏线呈现场景立体山影
-        vec2 texel = vec2(1.0 / 2048.0, 1.0 / 1024.0);
-        float hL = texture2D(uBumpTex, vUv - vec2(texel.x, 0.0)).r;
-        float hR = texture2D(uBumpTex, vUv + vec2(texel.x, 0.0)).r;
-        float hD = texture2D(uBumpTex, vUv - vec2(0.0, texel.y)).r;
-        float hU = texture2D(uBumpTex, vUv + vec2(0.0, texel.y)).r;
-        vec3 upRef = abs(baseN.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-        vec3 T = normalize(cross(upRef, baseN));
-        vec3 B = cross(baseN, T);
-        vec3 N = normalize(baseN + (T * (hL - hR) + B * (hD - hU)) * 2.4);
+        // 从切线空间法线贴图解码精确山脉/平原/海岸法线（大洋区域保持完全平滑）
+        vec3 N = baseN;
+        if (uHasNormal > 0.5) {
+          vec3 mapN = texture2D(uNormalTex, vUv).xyz * 2.0 - 1.0;
+          mapN.xy *= 1.85;
+          vec3 upRef = abs(baseN.y) < 0.995 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+          vec3 T = normalize(cross(upRef, baseN));
+          vec3 B = cross(baseN, T);
+          N = normalize(T * mapN.x + B * mapN.y + baseN * mapN.z);
+        }
 
+        float rough = uHasRough > 0.5 ? texture2D(uRoughTex, vUv).r : 0.65;
         float ndotl = dot(N, L);
         float baseNdotL = dot(baseN, L);
         float dayBlend = smoothstep(-0.11, 0.16, baseNdotL);
         float twilight = exp(-pow(baseNdotL / 0.13, 2.0));
 
         vec3 rawDay = texture2D(uDayTex, vUv).rgb;
-        vec3 dayCol = rawDay * (0.18 + 0.95 * max(ndotl, 0.0));
+        vec3 dayCol = rawDay * (0.14 + 0.98 * max(ndotl, 0.0));
 
-        // 海洋镜面高光（陆地凹凸高度极低区视为海面）
-        float hCenter = texture2D(uBumpTex, vUv).r;
-        float oceanMask = 1.0 - smoothstep(0.06, 0.16, hCenter);
+        // 海洋低粗糙度镜面太阳反光（山脉与平原呈哑光漫反射）
+        float oceanSpecMask = 1.0 - smoothstep(0.18, 0.45, rough);
         vec3 H = normalize(L + V);
-        float spec = pow(max(dot(baseN, H), 0.0), 56.0) * oceanMask * max(baseNdotL, 0.0);
-        dayCol += vec3(0.65, 0.80, 0.96) * spec * 0.52;
+        float spec = pow(max(dot(N, H), 0.0), 68.0) * oceanSpecMask * max(baseNdotL, 0.0);
+        dayCol += vec3(0.72, 0.86, 1.0) * spec * 0.62;
 
-        // 有机夜光城市集群 + 微弱星光底色
+        // 有机夜光城市集群
         vec3 nightLights = texture2D(uNightTex, vUv).rgb;
         vec3 nightCol = rawDay * 0.04 + nightLights * 1.55;
 
@@ -618,14 +625,19 @@ async function buildSolarSystem(parent: THREE.Group) {
   const textures: Record<string, THREE.Texture> = {}
   const asteroidGeos: THREE.BufferGeometry[] = []
 
+  const maxAniso = renderer && 'capabilities' in renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1
   gltf.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh
     if (mesh.isMesh && mesh.name.startsWith('Swatch_')) {
       const key = mesh.name.replace('Swatch_', '')
       const mat = mesh.material as THREE.MeshStandardMaterial
       if (mat?.map) {
+        if (key.endsWith('Normal') || key.endsWith('Rough')) {
+          mat.map.colorSpace = THREE.NoColorSpace
+        }
         mat.map.wrapS = key === 'SaturnRing' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping
         mat.map.wrapT = THREE.ClampToEdgeWrapping
+        mat.map.anisotropy = maxAniso
         mat.map.needsUpdate = true
         textures[key] = mat.map
       }
@@ -637,9 +649,9 @@ async function buildSolarSystem(parent: THREE.Group) {
   buildStarfield(parent)
   buildMainAsteroidBelt(parent, asteroidGeos)
 
-  // 高细分球体网格保证近景细节机位边缘圆润光滑
-  const planetSphereGeo = new THREE.SphereGeometry(1, 96, 64)
-  const moonSphereGeo = new THREE.SphereGeometry(1, 64, 48)
+  // 超高细分球体网格（128x96 行星 / 72x54 卫星）确保近景细节机位边缘圆润且法线光照细腻
+  const planetSphereGeo = new THREE.SphereGeometry(1, 128, 96)
+  const moonSphereGeo = new THREE.SphereGeometry(1, 72, 54)
 
   // 行星级微弱大气散射外壳配置
   const atmosphereConfigs: Record<string, { color: string; strength: number; scale: number }> = {
@@ -711,7 +723,8 @@ async function buildSolarSystem(parent: THREE.Group) {
         textures['EarthDay'],
         textures['EarthNight'],
         textures['EarthClouds'],
-        textures['EarthBump'],
+        textures['EarthNormal'],
+        textures['EarthRough'],
       )
       mesh = new THREE.Mesh(planetSphereGeo, surf)
       mesh.scale.setScalar(data.displayRadius)
@@ -725,7 +738,8 @@ async function buildSolarSystem(parent: THREE.Group) {
       tiltGroup.add(atmos)
     } else {
       const tex = textures[data.textureKey]
-      const bumpTex = textures[`${data.textureKey}Bump`] ?? tex
+      const normalTex = textures[`${data.textureKey}Normal`] ?? null
+      const roughTex = textures[`${data.textureKey}Rough`] ?? null
       const isMoon = data.category === 'moon'
       const isRocky =
         isMoon ||
@@ -742,20 +756,29 @@ async function buildSolarSystem(parent: THREE.Group) {
           ? moonSphereGeo
           : planetSphereGeo
 
-      const bumpScaleMap: Record<string, number> = {
-        moon: 0.095,
-        ceres: 0.085,
-        mercury: 0.065,
-        mars: 0.072,
+      const normalStrengthMap: Record<string, number> = {
+        moon: 1.85,
+        mercury: 1.75,
+        mars: 1.70,
+        ceres: 1.80,
+        io: 1.55,
+        europa: 1.45,
+        jupiter: 0.55,
+        saturn: 0.42,
+        venus: 0.52,
+        uranus: 0.35,
+        neptune: 0.50,
       }
+      const nScale = normalStrengthMap[data.id] ?? (isMoon ? 1.4 : 0.6)
 
       const mat = new THREE.MeshStandardMaterial({
         map: tex ?? null,
         color: tex ? '#ffffff' : data.color,
-        roughness: isRocky ? 0.9 : 0.68,
+        roughness: roughTex ? 1.0 : isRocky ? 0.92 : 0.72,
+        roughnessMap: roughTex,
         metalness: 0.04,
-        bumpMap: isRocky ? bumpTex : null,
-        bumpScale: bumpScaleMap[data.id] ?? (isMoon ? 0.05 : 0.0),
+        normalMap: normalTex,
+        normalScale: new THREE.Vector2(nScale, nScale),
       })
       mesh = new THREE.Mesh(chosenGeo, mat)
       mesh.scale.setScalar(data.displayRadius)

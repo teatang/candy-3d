@@ -63,7 +63,7 @@ pnpm run build
 模型压缩产物体积：
 - `public/models/candy-mascot.glb`：简化银河系（棒旋银心 + 四旋臂 + 猎户臂太阳系标 + 1024px KTX2 星云纹理）
 - `public/models/golden-gate-kit.glb`：`395.7 KB -> 99 KB`
-- `public/models/solar-kit.glb`：`9069.1 KB -> 1742.8 KB`（缩减 `80.8%`，含 19 张高精 KTX2 行星/凹凸/云层/行星环贴图与 3 种 Blender 雕刻岩石小行星原型）
+- `public/models/solar-kit.glb`：`16374.5 KB -> 6705.5 KB`（含 30 张高精 KTX2 色彩/RDO-UASTC 地形法线/粗糙度/云层/行星环贴图与 3 种 Blender 雕刻岩石小行星原型）
 
 ### 快捷键与操作指南
 
