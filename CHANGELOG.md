@@ -3,6 +3,14 @@
 Candy 3D 所有正式版本发布记录均由 release-it 自动维护。
 
 
+## [1.1.0](https://github.com/teatang/candy-3d/compare/v1.0.4...v1.1.0) (2026-12-09)
+
+### ✨ Features · 新特性
+
+* add huajiang bridge ([8c4d9e1](https://github.com/teatang/candy-3d/commit/8c4d9e13d9d67c95708b874c55c03a70fa4c3648))
+* update config ([9b91fb7](https://github.com/teatang/candy-3d/commit/9b91fb715c10b1be4a68f36f3d765400760a010b))
+* update UI ([d7ddbbe](https://github.com/teatang/candy-3d/commit/d7ddbbe91f11e869151d84ace02b9d921118a5d4))
+
 ## [1.0.4](https://github.com/teatang/candy-3d/compare/v1.0.3...v1.0.4) (2026-12-09)
 
 ### ✨ Features · 新特性
