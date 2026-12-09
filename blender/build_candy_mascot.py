@@ -189,9 +189,9 @@ def build_spiral_arm_ribbon(
 
 
 def build_star_clusters_and_solar_beacon(mat_pink, mat_cyan, mat_gold):
-    """沿旋臂布置若干亮星团晶体，并在猎户臂位置放置代表太阳系的冰蓝坐标星标。"""
+    """沿旋臂布置若干平滑发光球形亮星团，并在猎户臂位置放置代表太阳系的冰蓝球形坐标星标。"""
     mats = [mat_pink, mat_cyan, mat_gold]
-    # 沿两条主旋臂分布 12 个闪烁星团晶体
+    # 沿两条主旋臂分布 12 个平滑球形亮星团
     for i in range(12):
         arm = i % 2
         t = 0.18 + (i // 2) * 0.13
@@ -200,16 +200,23 @@ def build_star_clusters_and_solar_beacon(mat_pink, mat_cyan, mat_gold):
         z = 0.06 * math.sin(i * 1.4)
         sz = 0.038 + (i % 3) * 0.015
 
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=sz, location=(r * math.cos(ang), r * math.sin(ang), z))
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=24,
+            ring_count=16,
+            radius=sz,
+            location=(r * math.cos(ang), r * math.sin(ang), z),
+        )
         star = bpy.context.active_object
         star.name = f"StarClusterNode_{i + 1}"
         star.data.materials.append(mats[i % len(mats)])
+        for poly in star.data.polygons:
+            poly.use_smooth = True
 
     # 猎户座支臂「太阳系坐标星标」（约距银心 55% 半径处）
     sol_ang = 0.78 * math.pi
     sol_r = 1.48
     sol_pos = Vector((sol_r * math.cos(sol_ang), sol_r * math.sin(sol_ang), 0.03))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.055, location=sol_pos)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=0.055, location=sol_pos)
     sol = bpy.context.active_object
     sol.name = "OrionSolarBeacon"
     sol.data.materials.append(mat_cyan)
@@ -217,8 +224,8 @@ def build_star_clusters_and_solar_beacon(mat_pink, mat_cyan, mat_gold):
         poly.use_smooth = True
 
     bpy.ops.mesh.primitive_torus_add(
-        major_segments=32,
-        minor_segments=10,
+        major_segments=36,
+        minor_segments=12,
         major_radius=0.11,
         minor_radius=0.012,
         location=sol_pos,
@@ -226,6 +233,8 @@ def build_star_clusters_and_solar_beacon(mat_pink, mat_cyan, mat_gold):
     sol_ring = bpy.context.active_object
     sol_ring.name = "OrionSolarBeaconRing"
     sol_ring.data.materials.append(mat_gold)
+    for poly in sol_ring.data.polygons:
+        poly.use_smooth = True
 
 
 def main():

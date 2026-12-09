@@ -22,6 +22,7 @@ const bgStarsRef = shallowRef<THREE.Points | null>(null)
 let starShaderMat: THREE.ShaderMaterial | null = null
 let nebulaSpriteTex: THREE.CanvasTexture | null = null
 let coreHaloTex: THREE.CanvasTexture | null = null
+let bgStarSpriteTex: THREE.CanvasTexture | null = null
 
 const pointerParallax = { x: 0, y: 0 }
 function handlePointerMove(e: PointerEvent) {
@@ -64,6 +65,26 @@ function createCoreHaloTexture(): THREE.CanvasTexture {
   grad.addColorStop(1.0, 'rgba(120, 80, 220, 0.0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 256, 256)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+/**
+ * 生成圆形高光微星精灵纹理，确保背景远景恒星全部呈圆润星点而非方形像素块
+ */
+function createRoundStarSpriteTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')!
+  const grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 30)
+  grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)')
+  grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.72)')
+  grad.addColorStop(0.75, 'rgba(220, 235, 255, 0.16)')
+  grad.addColorStop(1.0, 'rgba(220, 235, 255, 0.0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 64, 64)
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
@@ -262,6 +283,7 @@ for (let i = 0; i < bgCount; i++) {
 
 nebulaSpriteTex = createNebulaCloudTexture()
 coreHaloTex = createCoreHaloTexture()
+bgStarSpriteTex = createRoundStarSpriteTexture()
 
 onMounted(async () => {
   window.addEventListener('pointermove', handlePointerMove, { passive: true })
@@ -355,6 +377,7 @@ onUnmounted(() => {
   starShaderMat?.dispose()
   nebulaSpriteTex?.dispose()
   coreHaloTex?.dispose()
+  bgStarSpriteTex?.dispose()
 })
 
 onBeforeRender(({ elapsed, delta }) => {
@@ -442,17 +465,19 @@ onBeforeRender(({ elapsed, delta }) => {
     </TresGroup>
   </TresGroup>
 
-  <!-- 深空远景星海 -->
+  <!-- 深空远景圆润星海 -->
   <TresPoints ref="bgStarsRef">
     <TresBufferGeometry>
       <TresBufferAttribute :args="[bgPos, 3]" attach="attributes-position" />
       <TresBufferAttribute :args="[bgCol, 3]" attach="attributes-color" />
     </TresBufferGeometry>
     <TresPointsMaterial
-      :size="0.065"
+      :size="0.14"
+      :map="bgStarSpriteTex"
       :vertex-colors="true"
       :transparent="true"
-      :opacity="0.72"
+      :opacity="0.82"
+      :blending="THREE.AdditiveBlending"
       :size-attenuation="true"
       :depth-write="false"
     />
