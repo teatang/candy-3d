@@ -268,6 +268,11 @@ function isTweening(): boolean {
   return activeTween !== null
 }
 
+function setDragEnabled(enabled: boolean) {
+  if (!controls) return
+  controls.enabled = enabled
+}
+
 onUnmounted(() => {
   stopActiveTween()
   controls?.dispose()
@@ -283,6 +288,7 @@ defineExpose({
   getDistance,
   isTweening,
   stopActiveTween,
+  setDragEnabled,
 })
 </script>
 

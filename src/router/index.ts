@@ -21,6 +21,18 @@ const router = createRouter({
       meta: { title: '交互太阳系 3D 模型 · Candy 3D' },
     },
     {
+      path: '/film-camera',
+      name: 'film-camera',
+      component: () => import('@/views/FilmCameraView.vue'),
+      meta: { title: '复古机械胶片相机爆炸图 3D · Candy 3D' },
+    },
+    {
+      path: '/shadow-sculpture',
+      name: 'shadow-sculpture',
+      component: () => import('@/views/ShadowSculptureView.vue'),
+      meta: { title: '废金属光影雕塑 3D 展馆 · Candy 3D' },
+    },
+    {
       path: '/lujiazui',
       name: 'lujiazui',
       component: () => import('@/views/LujiazuiView.vue'),

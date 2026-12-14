@@ -39,7 +39,10 @@ if (!existsSync(rawDir)) {
   process.exit(1)
 }
 
-const files = readdirSync(rawDir).filter((f) => f.endsWith('.glb'))
+const only = process.argv.slice(2)
+const files = readdirSync(rawDir).filter(
+  (f) => f.endsWith('.glb') && (only.length === 0 || only.includes(f)),
+)
 if (files.length === 0) {
   console.warn('[optimize-models] blender/raw 中没有 .glb 文件。')
   process.exit(0)

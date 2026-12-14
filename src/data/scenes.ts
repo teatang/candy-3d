@@ -58,6 +58,76 @@ export const SCENE_SHOWCASE_ITEMS: SceneShowcaseItem[] = [
     },
   },
   {
+    id: 'film-camera',
+    route: '/film-camera',
+    status: 'live',
+    accentFrom: '#f59e0b',
+    accentTo: '#ef4444',
+    content: {
+      zh: {
+        title: '复古机械胶片相机 · Candy M-35',
+        subtitle: '14 组精密结构实时正交爆炸图拆解',
+        tag: '经典机械 × 精密拆解',
+        description:
+          '将 1960 年代全机械 35mm 单反胶片相机一分为十四：从压铸铝合金骨架、钛合金纵走快门、黄铜螺旋对焦筒、五枚镀膜高斯镜片到十片虹膜光圈，指尖滑出机械摄影黄金时代。',
+        highlights: [
+          '支持 0% 合拢到 100% 全维爆炸图无级拆解，五枚光学镜片同步同轴扇开',
+          '点击按动快门体验 45° 反光镜上翻、帘幕开闭与过片扳手联动',
+          '实时开合 f/1.4-f/16 光圈叶片，支持银黑/露铜涂装、3 套影棚光影及零件点选',
+        ],
+        experienceTags: ['14 组机械爆炸图', '动态快门与光圈', '银黑/露铜双涂装'],
+      },
+      en: {
+        title: 'Vintage 35mm Film Camera',
+        subtitle: '14-Assembly Mechanical Exploded Cutaway',
+        tag: 'Precision Craft × Exploded View',
+        description:
+          'Deconstruct a 1960s all-mechanical 35mm SLR into 14 orthogonal assemblies: die-cast alloy chassis, titanium shutter curtains, brass double-helicoid, five multi-coated glass elements, and a live 10-blade iris.',
+        highlights: [
+          'Stepless 0%–100% exploded separation with coaxial 50mm f/1.4 optical element spread',
+          'Fire the mechanical shutter to cycle the reflex mirror, curtain slats, and advance lever',
+          'Dial live f/1.4–f/16 iris blades, toggle silver chrome vs. black brass, & click any part',
+        ],
+        experienceTags: ['14-Part Exploded', 'Live Shutter & Iris', 'Chrome & Black Paint'],
+      },
+    },
+  },
+  {
+    id: 'shadow-sculpture',
+    route: '/shadow-sculpture',
+    status: 'live',
+    accentFrom: '#f59e0b',
+    accentTo: '#38bdf8',
+    content: {
+      zh: {
+        title: '废金属光影雕塑 · Shadow Art',
+        subtitle: '双聚光灯实时投射动物剪影奇观',
+        tag: '废铁堆叠 × 光学错觉艺术',
+        description:
+          '乍看之下只是一堆锈蚀铁皮、青铜绿锈、齿轮碎片与弯折钢筋焊成的废金属堆；当两盏聚光灯亮起并旋转雕塑角度，两面展墙上竟同步幻化出森林雄鹿、漫步巨象与翱翔雄鹰的完整剪影。',
+        highlights: [
+          '两盏独立色温与亮度可调的舞台聚光灯，配空气微尘体积光束',
+          '旋转金属水平转台与俯仰摇篮，在混乱废铁与三种动物剪影间瞬息转换',
+          '内置微距观察视角与四幕全自动巡礼演示，零距离揭秘空间投影奥秘',
+        ],
+        experienceTags: ['双光源实时投影', '雄鹿/巨象/雄鹰', '废铁视觉幻术'],
+      },
+      en: {
+        title: 'Scrap Metal Shadow Sculpture',
+        subtitle: 'Dual-Lamp Anamorphic Animal Silhouettes',
+        tag: 'Found-Metal Art × Optical Illusion',
+        description:
+          'Up close it reads as chaotic rusted plates, verdigris copper, broken gears, and bent rebar—yet under two museum spotlights, rotating the sculpture morphs wall shadows into a Noble Stag, Striding Elephant, and Soaring Eagle.',
+        highlights: [
+          'Two independent studio spotlights with adjustable intensity, warmth, and volumetric beams',
+          'Dial horizontal yaw (0°–360°) and gimbal pitch (0°–90°) to snap shadows out of scrap chaos',
+          'Includes scrap-metal macro view and automated 4-act gallery showcase demo',
+        ],
+        experienceTags: ['Dual Spotlights', 'Stag / Elephant / Eagle', 'Optical Scrap Illusion'],
+      },
+    },
+  },
+  {
     id: 'huajiang-bridge',
     route: '/huajiang-bridge',
     status: 'live',

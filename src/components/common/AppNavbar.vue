@@ -3,11 +3,13 @@ import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   Building2,
+  Camera,
   Compass,
   Eye,
   EyeOff,
   Globe,
   Home,
+  LampCeiling,
   Languages,
   Menu,
   Mountain,
@@ -32,6 +34,8 @@ const isScenePage = computed(
   () =>
     route.name === 'golden-gate' ||
     route.name === 'solar-system' ||
+    route.name === 'film-camera' ||
+    route.name === 'shadow-sculpture' ||
     route.name === 'lujiazui' ||
     route.name === 'huajiang-bridge',
 )
@@ -39,6 +43,18 @@ const isScenePage = computed(
 const navLinks = computed(() => [
   { name: 'home', label: localeStore.t.nav.home, to: '/', icon: Home },
   { name: 'solar-system', label: localeStore.t.nav.solarSystem, to: '/solar-system', icon: Globe },
+  {
+    name: 'film-camera',
+    label: localeStore.t.nav.filmCamera,
+    to: '/film-camera',
+    icon: Camera,
+  },
+  {
+    name: 'shadow-sculpture',
+    label: localeStore.t.nav.shadowSculpture,
+    to: '/shadow-sculpture',
+    icon: LampCeiling,
+  },
   {
     name: 'huajiang-bridge',
     label: localeStore.t.nav.huajiang,
@@ -59,6 +75,10 @@ watch(
       document.title = titles.goldenGate
     } else if (route.name === 'solar-system') {
       document.title = titles.solarSystem
+    } else if (route.name === 'film-camera') {
+      document.title = titles.filmCamera
+    } else if (route.name === 'shadow-sculpture') {
+      document.title = titles.shadowSculpture
     } else if (route.name === 'lujiazui') {
       document.title = titles.lujiazui
     } else if (route.name === 'huajiang-bridge') {
@@ -103,19 +123,19 @@ watch(
       </RouterLink>
 
       <!-- 桌面导航链接 -->
-      <nav class="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+      <nav class="hidden items-center gap-0.5 lg:flex" aria-label="Main navigation">
         <RouterLink
           v-for="item in navLinks"
           :key="item.name"
           :to="item.to"
-          class="flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-medium transition-all"
+          class="flex items-center gap-1 rounded-xl px-2 xl:px-2.5 py-1.5 text-xs xl:text-[13px] font-medium whitespace-nowrap transition-all"
           :class="
             route.name === item.name
               ? 'bg-gradient-to-r from-pink-500/25 via-purple-500/20 to-sky-500/25 text-white border border-pink-400/30 shadow-inner'
               : 'text-zinc-300 hover:bg-white/10 hover:text-white'
           "
         >
-          <component :is="item.icon" class="h-4 w-4" />
+          <component :is="item.icon" class="h-3.5 w-3.5 xl:h-4 xl:w-4" />
           <span>{{ item.label }}</span>
         </RouterLink>
       </nav>
@@ -151,7 +171,7 @@ watch(
         <Button
           variant="ghost"
           size="icon"
-          class="h-8 w-8 md:hidden"
+          class="h-8 w-8 lg:hidden"
           :aria-label="localeStore.t.nav.menuAria"
           @click="appStore.mobileMenuOpen = !appStore.mobileMenuOpen"
         >
@@ -171,7 +191,7 @@ watch(
     >
       <div
         v-if="appStore.mobileMenuOpen"
-        class="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/12 bg-zinc-950/92 p-2 backdrop-blur-xl shadow-2xl pointer-events-auto md:hidden"
+        class="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/12 bg-zinc-950/92 p-2 backdrop-blur-xl shadow-2xl pointer-events-auto lg:hidden"
       >
         <RouterLink
           v-for="item in navLinks"

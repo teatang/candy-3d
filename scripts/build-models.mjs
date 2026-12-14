@@ -15,6 +15,8 @@ const blenderScripts = [
   resolve(root, 'blender/build_solar_assets.py'),
   resolve(root, 'blender/build_lujiazui_assets.py'),
   resolve(root, 'blender/build_huajiang_assets.py'),
+  resolve(root, 'blender/build_film_camera_assets.py'),
+  resolve(root, 'blender/build_shadow_sculpture_assets.py'),
 ]
 
 for (const script of blenderScripts) {
