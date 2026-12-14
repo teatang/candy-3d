@@ -3,6 +3,12 @@
 Candy 3D 所有正式版本发布记录均由 release-it 自动维护。
 
 
+## [1.1.2](https://github.com/teatang/candy-3d/compare/v1.1.1...v1.1.2) (2026-12-14)
+
+### ✨ Features · 新特性
+
+* add camera ([af5c6e1](https://github.com/teatang/candy-3d/commit/af5c6e18846053b1ea69728e1aa357c2ea1fc89f))
+
 ## [1.1.1](https://github.com/teatang/candy-3d/compare/v1.1.0...v1.1.1) (2026-12-09)
 
 ### 🤖 CI/CD · 自动化工作流
