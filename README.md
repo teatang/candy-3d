@@ -39,9 +39,6 @@
    - 六车道双向穿梭车流（带车轮与夜间车灯的轿车/巴士/卡车）、海湾航行货轮/帆船/双层观光渡轮（自带 V 型 Kelvin 尾迹浪花）与海峡盘旋海鸥群。
    - 固定世界空间 `2048×2048` 阴影视锥与波峰上方 `polygonOffset` 浪花着色器，切换机位与调节风浪时阴影与浪花零闪烁。
    - 实时环境控制台支持昼夜时间（滑块+预设）、海雾浓度、海湾风浪强度、车流密度、航船速度、桥塔亮灯与灯塔开关、海湾海鸥开关、5 大机位切换及镜头距离调节。
-7. **上海陆家嘴建筑群 3D 探索 (`/lujiazui`)** *(首页展品 #6)*
-   - 精细建模还原上海浦东陆家嘴核心天际线：东方明珠广播电视塔 (`468m` 三球结构与旋转霓虹灯效)、上海中心大厦 (`632m` `120°` 螺旋塔身)、上海环球金融中心 (`492m` 镂空倒梯形风洞)、金茂大厦 (`420.5m` 13 级密檐塔冠)、国金中心双子塔 (IFC)、震旦国际大楼（幕墙 LED 屏）、花旗大厦、中银大厦、交银金融大厦与明珠环高架天桥，并辅以外滩万国建筑群剪影及黄浦江霓虹游船尾迹。
-   - 提供昼夜时间滑块与预设（晨曦/晴昼/蓝调/夜景）、浦江薄雾、夜景灯光秀开关、5 大机位预设与镜头距离滑块；远景视距下建筑轮廓与玻璃幕墙高光依然清晰锐利。
 
 ### 技术栈
 
@@ -75,7 +72,6 @@ pnpm run build
 模型压缩产物体积：
 - `public/models/candy-mascot.glb`：简化银河系（棒旋银心 + 四旋臂 + 猎户臂太阳系标 + 1024px KTX2 星云纹理）
 - `public/models/golden-gate-kit.glb`：`266 KB`（Draco + 1024px KTX2 钢板铆钉与沥青路面纹理，含精细桥塔/桥面/车辆/货轮/渡轮/帆船）
-- `public/models/lujiazui-kit.glb`：`168 KB`（Draco + 1024px KTX2 玻璃幕墙纹理，含东方明珠/上海中心/环球金融中心/金茂大厦/IFC/震旦/中银/交银/明珠环与游船）
 - `public/models/huajiang-kit.glb`：`104 KB`（Draco 压缩，含 `262m` 门式主塔与 `207m` 玻璃电梯、风翼钢桁桥面、隧道锚碇与高速车辆）
 - `public/models/film-camera-kit.glb`：`559 KB`（Draco + KTX2 压缩，含圆角机身 14 组机械总成、3D 滚花对焦环/拨盘、红宝石擒纵齿轮、`CANDY M-35` 铭牌、裂像毛玻璃及十片光圈叶片）
 - `public/models/shadow-sculpture-kit.glb`：`29 KB`（Draco 压缩，含极简黑钢底座、中心俯仰摇篮与双四叶舞台轨道聚光灯具）
@@ -89,7 +85,6 @@ pnpm run build
 - **太阳系**：`1-5` 切换受光面/晨昏线/极区/夜侧/细节机位 · `[` / `]` 或 `←/→` 切换上一颗/下一颗天体。
 - **复古机械胶片相机**：`P` 开启/停止 6 幕一键演示 · `1-5` 切换全维爆炸/光学光圈/五棱镜/胶卷后盖/正面机位 · `Space` 按动快门与过片 · `E` 一键全拆/合拢 · 点击 3D 零件或序号胶囊聚焦详情。
 - **废金属影子雕塑**：直接在废金属上按住滑动即可旋转其水平与俯仰角 · 空白处拖拽环绕展厅 · `P` 开启/停止 4 幕光影巡礼 · `Q/E` 步进水平旋转 · `1-5` 切换预设。
-- **上海陆家嘴**：`1-5` 切换外滩远眺/三件套仰望/明珠与天桥/浦江游船/高空航拍机位 · `A/D` 或 `←/→` 左右环绕。
 - **花江峡谷大桥**：`1-5` 切换峡谷全景/谷底仰望/云端电梯主塔/云海桥面/远景隧道锚机位 · `A/D` 或 `←/→` 左右环绕。
 - **金门大桥**：`1-5` 切换全景/桥塔/桥面/海湾/城市机位 · `A/D` 或 `←/→` 左右环绕。
 
@@ -151,9 +146,6 @@ pnpm run release:major
    - Live multi-lane traffic (sedans, buses, trucks), bay vessels (cargo ships, double-deck ferries, sailboats carving Kelvin V-wakes), and circling bay seagulls.
    - Engineered with a stationary world-space shadow frustum and wave-crest-elevated `polygonOffset` wake shaders so **shadows and wakes never flicker** when switching viewpoints or adjusting swell.
    - Expanded Environment Console with Time of Day (`0–24h` + presets), Coastal Fog, Bay Swell & Wind, Traffic Density, Vessel Cruise Speed, Tower Floodlights & Beacon toggle, Circling Bay Gulls toggle, Camera Distance, and 5 scenic presets.
-7. **Shanghai Lujiazui Skyline (`/lujiazui`)** *(Homepage Exhibit #6)*
-   - Detailed architectural ensemble of Pudong Lujiazui: Oriental Pearl Tower (`468m`), twisted `120°` Shanghai Tower (`632m`), SWFC (`492m` with open portal), Jin Mao Tower (`420.5m` 13-tier pagoda), IFC Twin Towers, Aurora Plaza LED screen, Citigroup, BOC, BOCOM, and the Mingzhu Circular Skywalk, set along the Huangpu River with Bund heritage silhouettes and animated neon cruise boats.
-   - Controls for Time of Day (`0–24h` + Dawn/Noon/Blue Hour/Night presets), River Haze, Night Light Show toggle, Camera Distance, and 5 scenic viewpoints with crisp far-view clarity.
 
 ### Tech Stack
 
@@ -191,7 +183,6 @@ pnpm run build
 - **Solar System**: `1-5` switch astronomy angles · `[` / `]` or `←/→` previous/next celestial body.
 - **Vintage Film Camera**: `P` starts/stops 6-act Auto Demo · `1-5` switch presets · `Space` fires shutter & wind cycle · `E` toggles 0%/100% explosion · click any 3D assembly or numbered badge to inspect details.
 - **Shadow Sculpture**: Drag directly on the sculpture to spin Yaw/Pitch · drag gallery walls/floor to orbit · `P` starts/stops 4-act Light Tour · `Q/E` steps yaw · `1-5` presets · `Space` toggles auto spin.
-- **Lujiazui Skyline**: `1-5` switch Bund / Trio / Pearl / Cruise / Aerial presets · `A/D` or `←/→` orbit horizontally.
 - **Huajiang Canyon Bridge**: `1-5` switch Panorama / Abyss / Sky Lift / Deck / Far Cliff presets · `A/D` or `←/→` orbit horizontally.
 - **Golden Gate**: `1-5` switch camera presets · `A/D` or `←/→` orbit horizontally.
 

@@ -33,12 +33,6 @@ const router = createRouter({
       meta: { title: '废金属光影雕塑 3D 展馆 · Candy 3D' },
     },
     {
-      path: '/lujiazui',
-      name: 'lujiazui',
-      component: () => import('@/views/LujiazuiView.vue'),
-      meta: { title: '上海陆家嘴建筑群 3D 探索 · Candy 3D' },
-    },
-    {
       path: '/huajiang-bridge',
       name: 'huajiang-bridge',
       component: () => import('@/views/HuajiangView.vue'),

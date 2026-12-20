@@ -198,41 +198,6 @@ export const SCENE_SHOWCASE_ITEMS: SceneShowcaseItem[] = [
     },
   },
   {
-    id: 'lujiazui',
-    route: '/lujiazui',
-    status: 'live',
-    accentFrom: '#38bdf8',
-    accentTo: '#ec4899',
-    content: {
-      zh: {
-        title: '上海陆家嘴建筑群 · Lujiazui',
-        subtitle: '浦江天际线与超高层地标群',
-        tag: '都市地标 × 浦江光影',
-        description:
-          '横跨黄浦江两岸，近观东方明珠、上海中心（632m）、环球金融中心与金茂大厦组成的天际线奇观，欣赏江面霓虹游船往来与全城璀璨灯光秀。',
-        highlights: [
-          '精细还原陆家嘴“三件套”、东方明珠多球体与明珠环高架天桥',
-          '自由切换晨曦、晴昼、蓝调与霓虹夜色，远景轮廓依然清晰锐利',
-          '内置外滩远眺、三件套仰望、浦江游船等 5 大摄影机位预设',
-        ],
-        experienceTags: ['昼夜灯光秀', '超高层地标群', '浦江游船倒影'],
-      },
-      en: {
-        title: 'Shanghai Lujiazui Skyline',
-        subtitle: 'Pudong Supertall Financial District',
-        tag: 'Urban Skyline × River Lights',
-        description:
-          'Gaze across the Huangpu River toward the Oriental Pearl Tower, Shanghai Tower (632m), SWFC, and Jin Mao Tower, complete with river cruise boats, Bund heritage silhouettes, and a vivid night light show.',
-        highlights: [
-          'Faithful Lujiazui supertall trio, Oriental Pearl spheres, and Mingzhu Ring',
-          'Switch seamlessly across Dawn, Noon, Blue Hour, and Night Light Show',
-          '5 curated viewpoints plus smooth distance zoom with sharp far-view legibility',
-        ],
-        experienceTags: ['Night Light Show', 'Supertall Trio', 'River Cruises'],
-      },
-    },
-  },
-  {
     id: 'cyber-atelier',
     route: '',
     status: 'coming',

@@ -2,7 +2,6 @@
 import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
-  Building2,
   Camera,
   Compass,
   Eye,
@@ -36,7 +35,6 @@ const isScenePage = computed(
     route.name === 'solar-system' ||
     route.name === 'film-camera' ||
     route.name === 'shadow-sculpture' ||
-    route.name === 'lujiazui' ||
     route.name === 'huajiang-bridge',
 )
 
@@ -62,7 +60,6 @@ const navLinks = computed(() => [
     icon: Mountain,
   },
   { name: 'golden-gate', label: localeStore.t.nav.goldenGate, to: '/golden-gate', icon: Compass },
-  { name: 'lujiazui', label: localeStore.t.nav.lujiazui, to: '/lujiazui', icon: Building2 },
 ])
 
 // 语言或路由切换时同步刷新浏览器标签标题
@@ -79,8 +76,6 @@ watch(
       document.title = titles.filmCamera
     } else if (route.name === 'shadow-sculpture') {
       document.title = titles.shadowSculpture
-    } else if (route.name === 'lujiazui') {
-      document.title = titles.lujiazui
     } else if (route.name === 'huajiang-bridge') {
       document.title = titles.huajiang
     } else {
