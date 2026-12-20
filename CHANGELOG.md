@@ -3,6 +3,12 @@
 Candy 3D 所有正式版本发布记录均由 release-it 自动维护。
 
 
+## [1.2.0](https://github.com/teatang/candy-3d/compare/v1.1.2...v1.2.0) (2026-12-20)
+
+### ✨ Features · 新特性
+
+* delete lujiazui ([2f8dd93](https://github.com/teatang/candy-3d/commit/2f8dd93bd349c236f07b18abc5b37e9e8208dccc))
+
 ## [1.1.2](https://github.com/teatang/candy-3d/compare/v1.1.1...v1.1.2) (2026-12-14)
 
 ### ✨ Features · 新特性
